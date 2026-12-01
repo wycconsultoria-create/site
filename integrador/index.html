@@ -62,6 +62,18 @@
   table{border-collapse:collapse;width:100%}
   .kpis{gap:10px}.kpi{flex:1;min-width:96px;background:var(--card);border:1px solid var(--bor);border-radius:12px;padding:8px 12px;color:var(--mut);font-size:13px}.kpi b{display:block;font-size:24px;color:var(--azul);line-height:1.1}
   tr.det td{border-top:0}
+  .duo{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+  @media(min-width:1280px){.duo{grid-template-columns:minmax(0,2.1fr) minmax(300px,1fr)}.mapa{position:sticky;top:8px}}
+  @media(min-width:900px){table.tdia td,table.tdia th{padding-left:8px;padding-right:8px}}
+  .mapa .cx{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--bor)}
+  .mapa .cxn{width:46px;flex:none;text-align:center;background:var(--azul);color:#fff;border-radius:8px;padding:6px 0;font-size:14px}
+  .slots{display:flex;flex-wrap:wrap;gap:6px}
+  .slot{border:1.5px solid var(--bor);background:var(--card);border-radius:10px;padding:6px 10px;font-size:14px;cursor:pointer;color:inherit}
+  .slot i{font-style:normal;font-weight:700;color:var(--azul);margin-left:4px}
+  .slot.f{text-decoration:line-through;color:var(--verm);border-color:var(--verm)}
+  .slot.add{border-style:dashed;color:var(--mut);padding:6px 12px}span.slot{cursor:default}
+  tr.faltou td{background:var(--verm-cl)}.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}@media(min-width:900px){.grid2{grid-template-columns:1fr 1fr}}
+  @media(min-width:900px){.so-cel{display:none}table.tdia .st button{padding:6px 10px;min-height:34px}}
   .st{display:inline-flex;gap:6px;white-space:nowrap}.st button{border:1.5px solid var(--bor);background:var(--card);color:var(--txt,#222);border-radius:10px;padding:8px 14px;font-weight:700;font-size:14px;min-height:40px;cursor:pointer}
   .st button.on-ok{background:var(--ok);border-color:var(--ok);color:#fff}.st button.on-no{background:var(--verm);border-color:var(--verm);color:#fff}
   .nm{background:var(--azul-cl);border:0;border-radius:999px;padding:5px 12px;margin:2px 4px 2px 0;font-size:14px;color:var(--azul);cursor:pointer}span.nm{cursor:default}
@@ -311,7 +323,6 @@ const ICO = {
   avisar: '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>',
   meus: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   resumo: '<path d="M3 3v18h18"/><path d="M7 15v3M12 9v9M17 5v13"/>',
-  controle: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l1.5 1.5L12 7M8 14l1.5 1.5L12 13M14 8.5h3M14 14.5h3"/>',
   mural: '<path d="M3 11l18-8v18L3 13z"/><path d="M11.6 16.8a3 3 0 11-5.8-1.6"/>',
   links: '<path d="M10 13a5 5 0 007.5.5l3-3a5 5 0 00-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 00-7.5-.5l-3 3a5 5 0 007 7l1.7-1.7"/>',
   cadastro: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.8-2 2.2-3 3.5-3s2.7 1 3.5 3M15 9h3M15 13h3"/>',
@@ -320,15 +331,15 @@ const ICO = {
   mais: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
 };
 const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
-const NOMES = { controle: 'Controle do dia', mural: 'Mural', links: 'Links', cadastro: 'Meu cadastro', resumo: 'Resumo por operador', liberacoes: 'Liberações', painel: 'Painel ao vivo', dia: 'Escala do dia', geral: 'Escala geral', colab: 'Colaboradores', importar: 'Importar escala', escala: 'Minha escala', avisar: 'Enviar aviso', meus: 'Meus avisos' };
-const CURTO = { controle: 'Controle', mural: 'Mural', links: 'Links', cadastro: 'Cadastro', painel: 'Painel', dia: 'Dia', geral: 'Geral', avisar: 'Avisar', escala: 'Minha escala', meus: 'Meus avisos' };
+const NOMES = { mural: 'Mural', links: 'Links', cadastro: 'Meu cadastro', resumo: 'Resumo por operador', liberacoes: 'Liberações', painel: 'Painel ao vivo', dia: 'Escala do dia', geral: 'Escala geral', colab: 'Colaboradores', importar: 'Importar escala', escala: 'Minha escala', avisar: 'Enviar aviso', meus: 'Meus avisos' };
+const CURTO = { mural: 'Mural', links: 'Links', cadastro: 'Cadastro', painel: 'Painel', dia: 'Dia', geral: 'Geral', avisar: 'Avisar', escala: 'Minha escala', meus: 'Meus avisos' };
 let maisAberto = false;
 
 function desenharTabs() {
   const ordem = abasLiberadas();
   const nome = k => (k === 'painel' && ehRH()) ? 'Atestados' : NOMES[k], curto = k => (k === 'painel' && ehRH()) ? 'Atestados' : CURTO[k];
   const badge = k => (k === 'painel' && novas) ? `<span class="badge">${novas}</span>` : (k === 'mural' && novasMural && aba !== 'mural') ? `<span class="badge">${novasMural}</span>` : '';
-  const pref = ['painel', 'dia', ordem.includes('controle') ? 'controle' : 'geral', 'avisar'].filter(k => ordem.includes(k)); ['mural', 'escala'].forEach(k => { if (pref.length < 4 && ordem.includes(k)) pref.push(k); });
+  const pref = ['painel', 'dia', 'geral', 'avisar'].filter(k => ordem.includes(k)); ['mural', 'escala'].forEach(k => { if (pref.length < 4 && ordem.includes(k)) pref.push(k); });
   const principais = ordem.length <= 5 ? ordem : ordem.filter(k => pref.includes(k));
   const extras = ordem.filter(k => !principais.includes(k));
   // topo (computador)
@@ -349,11 +360,10 @@ const MODULOS = [
   ['meus', 'Meus avisos', 'O colaborador acompanha os avisos que já enviou'],
   ['painel', 'Painel ao vivo / Atestados', 'Quem recebe os avisos (o RH vê só atestados)'],
   ['escala', 'Minha escala', 'Cada um vê a própria escala do mês'],
-  ['dia', 'Escala do dia', 'Quem trabalha hoje, por setor, com PDV'],
+  ['dia', 'Escala do dia', 'Quem trabalha, folga e afastados; Veio/Faltou; mapa de caixas; gavetão e informações'],
   ['geral', 'Escala geral', 'Quadro do mês com todos'],
   ['colab', 'Colaboradores', 'Lista de colaboradores (fiscal redefine senha)'],
   ['resumo', 'Resumo por operador', 'Avisos de cada operador no mês: atestados, atrasos, faltas'],
-  ['controle', 'Controle do dia', 'Marcar quem veio e quem faltou; alterar e incluir pessoas no dia'],
   ['mural', 'Mural de avisos', 'Comunicados do líder para a equipe (só o líder publica)'],
   ['links', 'Links', 'Atalhos da empresa, como holerite (só o líder cadastra)'],
   ['cadastro', 'Meu cadastro', 'Cada um preenche nome completo, endereço, celular e código do PDV']];
@@ -367,8 +377,8 @@ async function carregarLib() {
 }
 // o lider (admin) sempre ve tudo; se a lista nao carregar, sobra so o "avisar" (fase 1)
 const liberado = k => me.perfil === 'admin' || (libOk ? !!(lib[k] && lib[k][me.perfil] && lib[k][me.perfil].liberado) : k === 'avisar');
-const baseAbas = () => me.perfil === 'admin' ? ['mural', 'painel', 'dia', 'controle', 'geral', 'colab', 'resumo', 'importar', 'liberacoes', 'escala', 'avisar', 'meus', 'links', 'cadastro']
-  : veTudo() ? ['mural', 'painel', 'dia', 'controle', 'geral', 'colab', 'resumo', 'escala', 'avisar', 'meus', 'links', 'cadastro'] : ehRH() ? ['mural', 'painel', 'escala', 'avisar', 'meus', 'links', 'cadastro'] : ['mural', 'escala', 'avisar', 'meus', 'links', 'cadastro'];
+const baseAbas = () => me.perfil === 'admin' ? ['mural', 'painel', 'dia', 'geral', 'colab', 'resumo', 'importar', 'liberacoes', 'escala', 'avisar', 'meus', 'links', 'cadastro']
+  : veTudo() ? ['mural', 'painel', 'dia', 'geral', 'colab', 'resumo', 'escala', 'avisar', 'meus', 'links', 'cadastro'] : ehRH() ? ['mural', 'painel', 'escala', 'avisar', 'meus', 'links', 'cadastro'] : ['mural', 'escala', 'avisar', 'meus', 'links', 'cadastro'];
 const abasLiberadas = () => baseAbas().filter(liberado);
 async function atualizarLib() {
   if (!me) return;
@@ -381,7 +391,10 @@ async function atualizarLib() {
 function ligarLiberacoes() {
   if (canalLib) sb.removeChannel(canalLib);
   canalLib = sb.channel('integrador-liberacoes').on('postgres_changes', { event: '*', schema: 'integrador', table: 'liberacoes' }, () => { if (aba !== 'liberacoes') atualizarLib(); })
-    .on('postgres_changes', { event: '*', schema: 'integrador', table: 'presenca' }, () => { if (aba === 'controle') recarregarPresenca(); })
+    .on('postgres_changes', { event: '*', schema: 'integrador', table: 'presenca' }, () => { if (aba === 'dia') recarregarDia(); })
+    .on('postgres_changes', { event: '*', schema: 'integrador', table: 'caixa_mapa' }, () => { if (aba === 'dia') recarregarDia(); })
+    .on('postgres_changes', { event: '*', schema: 'integrador', table: 'dia_info' }, () => { if (aba === 'dia') recarregarDia(); })
+    .on('postgres_changes', { event: '*', schema: 'integrador', table: 'gavetao' }, () => { if (aba === 'dia') recarregarDia(); })
     .on('postgres_changes', { event: '*', schema: 'integrador', table: 'mural' }, () => { if (aba === 'mural') vMural(); else contarMural(); }).subscribe();
 }
 window.addEventListener('focus', () => { if (me && aba !== 'liberacoes') atualizarLib(); });
@@ -423,7 +436,7 @@ function abrir() {
   const ab = abasLiberadas();
   if (!ab.length) return ($('#app').innerHTML = '<div class="card">Nenhum módulo liberado para o seu perfil ainda. Aguarde a liberação do líder.</div>');
   if (!ab.includes(aba)) { aba = ab[0]; desenharTabs(); }
-  ({ controle: vControle, mural: vMural, links: vLinks, cadastro: vCadastro, resumo: vResumo, liberacoes: vLiberacoes, painel: vPainel, dia: vDia, geral: vGeral, colab: vColab, importar: vImportar, escala: vMinhaEscala, avisar: vAvisar, meus: vMeus }[aba])();
+  ({ mural: vMural, links: vLinks, cadastro: vCadastro, resumo: vResumo, liberacoes: vLiberacoes, painel: vPainel, dia: vDia, geral: vGeral, colab: vColab, importar: vImportar, escala: vMinhaEscala, avisar: vAvisar, meus: vMeus }[aba])();
 }
 
 /* ---------- dados compartilhados ---------- */
@@ -1072,112 +1085,218 @@ function formLink(l) {
   });
 }
 
-/* ============ CONTROLE DO DIA: quem veio e quem faltou ============ */
-let ctSetor = 'todos', ct = { itens: [], pres: {}, avisos: {} };
+/* ============ ESCALA DO DIA: escala + presença (veio/faltou) + mapa de caixas + gavetão + informações ============ */
+let ctSetor = 'todos', ct = { itens: [], pres: {}, avisos: {}, mapa: [], info: null, gav: [] }, ctTimer = null;
+const CAIXAS = ['16', '15', '14', '13', '12', '11', '10', '9', '8', '7', '6', '5', '4', '3', '2', '1', 'Self'];
 const horaOk = s => /^([01]?\d|2[0-3]):[0-5]\d$/.test(s), horaFmt = s => { const [a, b] = s.split(':'); return a.padStart(2, '0') + ':' + b; };
 const autoHora = e => { const d = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; };
 const escalaDoDia = d => escalas.find(e => d >= e.periodo_inicio && d <= e.periodo_fim);
-async function vControle() {
+const reais = v => v == null ? '' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+function nomeCurto(c) {              // "Elisabeth"; se houver duas com o mesmo primeiro nome: "Maria F."
+  const t = c.nome.trim().split(/\s+/), bonito = s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+  const igual = ct.itens.some(x => x.c.id !== c.id && x.c.nome.trim().split(/\s+/)[0].toUpperCase() === t[0].toUpperCase());
+  return bonito(t[0]) + (igual && t[1] ? ' ' + t[1].charAt(0).toUpperCase() + '.' : '');
+}
+async function buscaDia() {
+  const q = [
+    sb.from('presenca').select('colaborador_id,status,obs').eq('data', diaSel),
+    sb.from('caixa_mapa').select('id,caixa,ordem,colaborador_id,hora').eq('data', diaSel),
+    sb.from('dia_info').select('almoco,abertura,encerramento,obs').eq('data', diaSel).maybeSingle(),
+    sb.from('gavetao').select('id,colaborador_id,valor,hora').eq('data', diaSel).order('hora')];
+  const [pr, mp, inf, gv] = await Promise.all(q), er = pr.error || mp.error || inf.error || gv.error;
+  return er ? { erro: er.message } : { pres: Object.fromEntries((pr.data || []).map(x => [x.colaborador_id, x])), mapa: mp.data || [], info: inf.data || null, gav: gv.data || [] };
+}
+async function vDia() {
   $('#app').innerHTML = '<p class="mut">Carregando…</p>';
   try { await carregarBase(); } catch (e) { return erroTela(e.message); }
-  if (!diaManual && escalas.length) { const ini = escalas[0].periodo_inicio, fim = escalas[escalas.length - 1].periodo_fim; diaSel = diaSel < ini ? ini : diaSel > fim ? fim : diaSel; diaManual = true; }
-  const [r, pr, o] = await Promise.all([
-    escalaIds.length ? sb.from('escala_dias').select('id,colaborador_id,tipo,horario_entrada,saida_intervalo,retorno,saida,pdv').eq('data', diaSel).in('escala_id', escalaIds) : { data: [], error: null },
-    sb.from('presenca').select('colaborador_id,status,obs').eq('data', diaSel),
-    sb.from('ocorrencias').select('tipo,colaborador_id').eq('data_referencia', diaSel)]);
-  const er = r.error || pr.error; if (er) return erroTela(er.message);
+  if (!diaManual && escalas.length) {          // hoje fora da escala publicada: abre no dia mais proximo
+    const ini = escalas[0].periodo_inicio, fim = escalas[escalas.length - 1].periodo_fim;
+    diaSel = diaSel < ini ? ini : diaSel > fim ? fim : diaSel; diaManual = true;
+  }
+  const [r, o, ex] = await Promise.all([
+    escalaIds.length ? sb.from('escala_dias').select('id,colaborador_id,tipo,horario_entrada,saida_intervalo,retorno,saida,pdv,observacao').eq('data', diaSel).in('escala_id', escalaIds) : { data: [], error: null },
+    sb.from('ocorrencias').select('tipo,colaborador_id').eq('data_referencia', diaSel), buscaDia()]);
+  if (r.error || ex.erro) return erroTela(r.error ? r.error.message : ex.erro);
   const por = Object.fromEntries(colabs.map(c => [c.id, c])), avisos = {};
   (o.data || []).forEach(x => (avisos[x.colaborador_id] ||= []).push(x.tipo));
-  ct = { itens: r.data.map(d => ({ ...d, c: por[d.colaborador_id] })).filter(x => x.c && x.c.ativo), pres: Object.fromEntries((pr.data || []).map(x => [x.colaborador_id, x])), avisos };
-  desenharControle();
+  ct = { itens: r.data.map(d => ({ ...d, c: por[d.colaborador_id] })).filter(x => x.c && x.c.ativo), avisos, pres: ex.pres, mapa: ex.mapa, info: ex.info, gav: ex.gav };
+  desenharDia();
 }
-async function recarregarPresenca() {
-  const { data } = await sb.from('presenca').select('colaborador_id,status,obs').eq('data', diaSel);
-  if (aba !== 'controle' || !data) return; ct.pres = Object.fromEntries(data.map(x => [x.colaborador_id, x]));
-  const y = window.scrollY; desenharControle(); window.scrollTo(0, y);
+function recarregarDia() {                      // chamado pelo tempo real; so redesenha se algo mudou
+  clearTimeout(ctTimer); ctTimer = setTimeout(async () => {
+    const ex = await buscaDia(); if (aba !== 'dia' || ex.erro) return;
+    const novo = JSON.stringify([ex.pres, ex.mapa, ex.info, ex.gav]), velho = JSON.stringify([ct.pres, ct.mapa, ct.info, ct.gav]);
+    if (novo === velho) return; Object.assign(ct, ex); const y = window.scrollY; desenharDia(); window.scrollTo(0, y);
+  }, 350);
 }
-function desenharControle() {
-  const edita = ehFiscal(), { itens, pres, avisos } = ct, grupos = porSetor(itens);
+const redesenha = () => { const y = window.scrollY; desenharDia(); window.scrollTo(0, y); };
+
+function desenharDia() {
+  const edita = ehFiscal(), { itens, pres, avisos, mapa, info, gav } = ct, grupos = porSetor(itens);
   if (ctSetor !== 'todos' && !grupos.some(g => g.setor === ctSetor)) ctSetor = 'todos';
   const trab = itens.filter(x => x.tipo === 'trabalho'), st = x => (pres[x.colaborador_id] || {}).status;
   const veio = trab.filter(x => st(x) === 'presente').length, falt = trab.filter(x => st(x) === 'faltou').length;
   const kpi = [['Escalados', trab.length], ['Vieram', veio], ['Faltaram', falt], ['Falta marcar', trab.length - veio - falt], ['Folga', itens.filter(x => x.tipo === 'folga').length], ['Afastados', itens.filter(x => x.tipo === 'afastado').length]];
-  const bloco = g => {
-    const todos = g.subs.flatMap(s => s.itens), t = todos.filter(x => x.tipo === 'trabalho').sort((a, b) => (a.horario_entrada + a.c.nome).localeCompare(b.horario_entrada + b.c.nome));
-    const fol = todos.filter(x => x.tipo === 'folga'), afa = todos.filter(x => x.tipo === 'afastado'), pend = t.filter(x => !st(x));
-    const nomes = (l, tp) => l.sort((a, b) => a.c.nome.localeCompare(b.c.nome)).map(x => edita ? `<button class="nm" data-ed="${x.id}" title="Alterar o dia">${esc(x.c.nome)}</button>` : `<span class="nm">${esc(x.c.nome)}</span>`).join('');
-    return `<section class="setor"><div class="setor-h"><h3>${esc(g.setor)}</h3><div class="resumo"><span><b>${t.length}</b> escalados</span><span>Vieram <b>${t.filter(x => st(x) === 'presente').length}</b></span><span>Faltaram <b>${t.filter(x => st(x) === 'faltou').length}</b></span><span>Folga <b>${fol.length}</b></span>${afa.length ? `<span>Afastado <b>${afa.length}</b></span>` : ''}</div></div>
-      ${t.length ? `<div class="card" style="padding:0;overflow:auto"><table class="cards"><thead><tr><th>Nome</th><th>Entrada</th><th>Intervalo</th><th>Saída</th><th>Situação</th><th>Avisos</th>${edita ? '<th></th>' : ''}</tr></thead><tbody>
-      ${t.map(x => `<tr><td class="c-nome" data-l="">${esc(x.c.nome)}<div class="mut" style="font-weight:400">${esc(x.c.cargo)}</div></td><td class="c-hora" data-l=""><b>${hhmm(x.horario_entrada)}</b></td>
-        <td class="i2" data-l="Intervalo">${hhmm(x.saida_intervalo)}–${hhmm(x.retorno)}</td><td class="i2" data-l="Saída">${hhmm(x.saida)}</td>
-        <td data-l="">${edita ? `<span class="st"><button data-pr="${x.colaborador_id}" data-st="presente" class="${st(x) === 'presente' ? 'on-ok' : ''}">Veio</button><button data-pr="${x.colaborador_id}" data-st="faltou" class="${st(x) === 'faltou' ? 'on-no' : ''}">Faltou</button></span>`
-          : (st(x) === 'presente' ? '<span class="tag t-resolvido">Veio</span>' : st(x) === 'faltou' ? '<span class="tag t-falta">Faltou</span>' : '–')}</td>
-        <td data-l="">${(avisos[x.colaborador_id] || []).map(tp => `<span class="tag t-${tp}">${esc(TIPOS[tp])}</span>`).join(' ')}</td>
-        ${edita ? `<td data-l=""><button class="btn sec peq" data-ed="${x.id}">Alterar</button></td>` : ''}</tr>`).join('')}</tbody></table></div>
-      ${edita && pend.length ? `<p class="noprint" style="margin:8px 0"><button class="btn sec peq" data-todos="${esc(g.setor)}">Todos vieram (${pend.length} sem marcação)</button></p>` : ''}` : ''}
+  const cxDe = x => { const l = [...new Set(mapa.filter(m => m.colaborador_id === x.colaborador_id).sort((a, b) => a.ordem - b.ordem).map(m => m.caixa))]; return l.length ? l.join(' · ') : (x.pdv || ''); };
+  let mostraCargo = true;
+  const linha = x => `<tr class="${st(x) === 'faltou' ? 'faltou' : ''}"><td class="c-nome" data-l="" title="${esc(x.c.cargo)}">${esc(x.c.nome)}${mostraCargo ? `<div class="mut" style="font-weight:400">${esc(x.c.cargo)}</div>` : ''}${(avisos[x.colaborador_id] || []).length ? `<div>${avisos[x.colaborador_id].map(tp => `<span class="tag t-${tp}">${esc(TIPOS[tp])}</span>`).join(' ')}</div>` : ''}</td>
+      <td class="c-hora" data-l=""><b>${hhmm(x.horario_entrada)}</b><div><span class="tag tu-${turnoDe(x.horario_entrada)}">${TURNOS[turnoDe(x.horario_entrada)]}</span></div></td>
+      <td class="i2" data-l="Intervalo">${hhmm(x.saida_intervalo)}–${hhmm(x.retorno)}</td><td class="i2" data-l="Saída">${hhmm(x.saida)}</td>
+      <td data-l="CX">${cxDe(x) ? `<span class="pdv">${esc(cxDe(x))}</span>` : '–'}</td>
+      <td data-l="">${edita ? `<span class="st"><button data-pr="${x.colaborador_id}" data-st="presente" class="${st(x) === 'presente' ? 'on-ok' : ''}">Veio</button><button data-pr="${x.colaborador_id}" data-st="faltou" class="${st(x) === 'faltou' ? 'on-no' : ''}">Faltou</button></span>`
+        : (st(x) === 'presente' ? '<span class="tag t-resolvido">Veio</span>' : st(x) === 'faltou' ? '<span class="tag t-falta">Faltou</span>' : '–')}</td>
+      ${edita ? `<td data-l=""><button class="btn sec peq" data-ed="${x.id}" title="Alterar o dia" aria-label="Alterar o dia de ${esc(x.c.nome)}">✎ <span class="so-cel">Alterar</span></button></td>` : ''}</tr>`;
+  const mapaHtml = () => `<div class="card mapa"><h3 style="margin:0 0 6px">Escala de caixas</h3>
+    ${CAIXAS.map(cx => {
+      const sl = mapa.filter(m => m.caixa === cx).sort((a, b) => a.ordem - b.ordem), prox = sl.length ? Math.max(...sl.map(m => m.ordem)) + 1 : 1;
+      return `<div class="cx"><b class="cxn">${cx === 'Self' ? 'Self' : 'CX ' + cx}</b><div class="slots">${sl.map(m => {
+        const c = colabs.find(y => y.id === m.colaborador_id), f = (pres[m.colaborador_id] || {}).status === 'faltou', t = `${c ? esc(nomeCurto(c)) : '?'}<i>${hhmm(m.hora)}</i>`;
+        return edita ? `<button class="slot ${f ? 'f' : ''}" data-cx="${cx}" data-o="${m.ordem}">${t}</button>` : `<span class="slot ${f ? 'f' : ''}">${t}</span>`;
+      }).join('')}${edita && prox <= 10 ? `<button class="slot add noprint" data-cx="${cx}" data-o="${prox}" aria-label="Incluir na ${cx}">＋</button>` : ''}</div></div>`;
+    }).join('')}</div>`;
+  const bloco = (g, comMapa) => {
+    const todos = g.subs.flatMap(s => s.itens), t = todos.filter(x => x.tipo === 'trabalho');
+    const fol = todos.filter(x => x.tipo === 'folga'), afa = todos.filter(x => x.tipo === 'afastado'), temSub = g.subs.some(s => s.sub);
+    const n = k => t.filter(x => turnoDe(x.horario_entrada) === k).length; mostraCargo = new Set(todos.map(x => x.c.cargo)).size > 1 && !/frente|caixa/i.test(g.setor);
+    const nomes = l => l.slice().sort((a, b) => a.c.nome.localeCompare(b.c.nome)).map(x => {
+      const rot = esc(x.c.nome) + (x.tipo === 'afastado' && x.observacao ? ` <span class="mut">(${esc(x.observacao)})</span>` : '');
+      return edita ? `<button class="nm" data-ed="${x.id}" title="Alterar o dia">${rot}</button>` : `<span class="nm">${rot}</span>`;
+    }).join('');
+    const tabela = s => {
+      const l = s.itens.filter(x => x.tipo === 'trabalho').sort((a, b) => (a.horario_entrada + a.c.nome).localeCompare(b.horario_entrada + b.c.nome)), pend = l.filter(x => !st(x));
+      return `${temSub ? `<h4 class="sub">${esc(s.sub || 'Sem subsetor')}</h4>` : ''}${l.length ? `<div class="card" style="padding:0;overflow:auto"><table class="cards tdia"><thead><tr><th>Nome</th><th>Entrada</th><th>Intervalo</th><th>Saída</th><th>CX</th><th>Situação</th>${edita ? '<th></th>' : ''}</tr></thead><tbody>${l.map(linha).join('')}</tbody></table></div>
+        ${edita && pend.length ? `<p class="noprint" style="margin:8px 0"><button class="btn sec peq" data-todos="${esc(g.setor)}|${esc(s.sub || '')}">Todos vieram (${pend.length} sem marcação)</button></p>` : ''}` : ''}`;
+    };
+    const corpo = `${g.subs.map(tabela).join('')}
       ${fol.length ? `<p class="mut" style="margin:8px 0 2px"><b>Folga (${fol.length}):</b></p><div>${nomes(fol)}</div>` : ''}
-      ${afa.length ? `<p class="mut" style="margin:8px 0 2px"><b>Afastados (${afa.length}):</b></p><div>${nomes(afa)}</div>` : ''}</section>`;
+      ${afa.length ? `<p class="mut" style="margin:8px 0 2px"><b>Férias / afastamento (${afa.length}):</b></p><div>${nomes(afa)}</div>` : ''}`;
+    return `<section class="setor"><div class="setor-h"><h3>${esc(g.setor)}</h3><div class="resumo"><span><b>${t.length}</b> escalados</span><span>Vieram <b>${t.filter(x => st(x) === 'presente').length}</b></span><span>Faltaram <b>${t.filter(x => st(x) === 'faltou').length}</b></span>
+      <span>Abertura <b>${n('abertura')}</b></span><span>Intermediário <b>${n('intermediario')}</b></span><span>Fechamento <b>${n('fechamento')}</b></span><span>Folga <b>${fol.length}</b></span>${afa.length ? `<span>Afastado <b>${afa.length}</b></span>` : ''}</div></div>
+      ${comMapa ? `<div class="duo"><div>${corpo}</div>${mapaHtml()}</div>` : corpo}</section>`;
   };
-  const mostra = grupos.filter(g => ctSetor === 'todos' || g.setor === ctSetor);
+  const mostra = grupos.filter(g => ctSetor === 'todos' || g.setor === ctSetor), gFrente = mostra.find(g => /frente|caixa/i.test(g.setor));
+  const faltou = trab.filter(x => st(x) === 'faltou').map(x => nomeCurto(x.c)).sort();
+  const gavHtml = `<div class="card"><div class="linha"><h3 class="grow" style="margin:0">Gavetão</h3>${edita ? '<button class="btn sec peq noprint" id="g-novo">＋ Gavetão</button>' : ''}</div>
+    ${gav.length ? gav.map(x => { const c = colabs.find(y => y.id === x.colaborador_id); return `<div class="linha" style="padding:6px 0;border-top:1px solid var(--bor)"><b class="grow">${c ? esc(nomeCurto(c)) : '?'}</b><span>${esc(reais(x.valor))}</span><span class="mut" style="width:52px;text-align:right">${hhmm(x.hora)}</span>${edita ? `<button class="btn sec peq noprint" data-gx="${x.id}" aria-label="Remover">✕</button>` : ''}</div>`; }).join('') : '<p class="mut" style="margin:6px 0 0">Nenhum gavetão lançado.</p>'}</div>`;
+  const inp = (k, rot, ph) => `<label for="i-${k}" style="font-weight:600">${rot}</label>${edita ? `<input id="i-${k}" data-info="${k}" maxlength="300" placeholder="${ph}" value="${esc((info && info[k]) || '')}">` : `<div>${esc((info && info[k]) || '–')}</div>`}`;
+  const infoHtml = `<div class="card"><h3 style="margin:0 0 4px">Informações do dia</h3>${inp('abertura', 'Abertura da loja', 'ex.: 07:30')}${inp('almoco', 'Almoço', 'ex.: 07:40 almoça após 12:00')}${inp('encerramento', 'Encerramento', '')}
+    <label for="i-obs" style="font-weight:600">Observações</label>${edita ? `<textarea id="i-obs" data-info="obs" rows="2" maxlength="1000">${esc((info && info.obs) || '')}</textarea>` : `<div>${esc((info && info.obs) || '–')}</div>`}
+    <p style="margin:10px 0 0"><b>Faltas:</b> ${faltou.length ? `<span style="color:var(--verm)">${faltou.map(esc).join(', ')}</span>` : '<span class="mut">nenhuma marcada</span>'}</p></div>`;
   $('#app').innerHTML = `<div class="linha noprint barra-dia" style="margin-bottom:10px"><button class="btn sec peq" id="ant">◀</button><input type="date" id="dsel" value="${diaSel}" style="width:auto"><button class="btn sec peq" id="prox">▶</button>
       <button class="btn sec peq" id="hj">Hoje</button><span class="grow"></span>${edita ? '<button class="btn peq" id="inc">＋ Incluir pessoa</button>' : ''}<button class="btn sec peq" id="imp">Imprimir</button></div>
-    <h2>Controle de ${esc(fData(diaSel))}/${pData(diaSel).getFullYear()} · Loja 313 - Paulistão 14 - Indaiatuba</h2>
-    <div class="linha kpis" style="margin-bottom:10px">${kpi.map(([t, v]) => `<div class="kpi"><b>${v}</b>${t}</div>`).join('')}</div>
-    ${itens.length ? `<div class="chips noprint" id="chips" style="margin-bottom:6px">${chipsHtml([['todos', 'Todos os setores'], ...grupos.map(g => [g.setor, g.setor])], ctSetor)}</div>${mostra.map(bloco).join('')}`
+    <h2>Escala de ${esc(fData(diaSel))}/${pData(diaSel).getFullYear()} · Loja 313 - Paulistão 14 - Indaiatuba</h2>
+    ${itens.length ? `<div class="linha kpis" style="margin-bottom:10px">${kpi.map(([t, v]) => `<div class="kpi"><b>${v}</b>${t}</div>`).join('')}</div>
+      <div class="chips noprint" id="chips" style="margin-bottom:6px">${chipsHtml([['todos', 'Todos os setores'], ...grupos.map(g => [g.setor, g.setor])], ctSetor)}</div>
+      ${mostra.map(g => bloco(g, g === gFrente)).join('')}${gFrente || ctSetor !== 'todos' || !mostra.length ? '' : `<section class="setor">${mapaHtml()}</section>`}
+      <div class="grid2" style="margin-top:12px">${gavHtml}${infoHtml}</div>`
       : `<div class="card">Não há escala publicada para este dia.${edita && escalaDoDia(diaSel) ? ' Use “Incluir pessoa”.' : ''}</div>`}
     <div id="msg"></div>`;
-  const ir = d => { diaSel = d; diaManual = true; vControle(); };
+  const ir = d => { diaSel = d; diaManual = true; vDia(); };
   $('#ant').onclick = () => ir(somaDias(diaSel, -1)); $('#prox').onclick = () => ir(somaDias(diaSel, 1));
   $('#hj').onclick = () => ir(hoje()); $('#dsel').onchange = e => e.target.value && ir(e.target.value); $('#imp').onclick = () => window.print();
-  const ch = $('#chips'); if (ch) ch.querySelectorAll('.chip').forEach(b => b.onclick = () => { ctSetor = b.dataset.s; desenharControle(); });
+  const ch = $('#chips'); if (ch) ch.querySelectorAll('.chip').forEach(b => b.onclick = () => { ctSetor = b.dataset.s; desenharDia(); });
   if (!edita) return;
+  const erro = m => ($('#msg').innerHTML = `<div class="erro">${esc(m)}</div>`);
   const marcar = async (ids, status) => {
     const rows = ids.map(id => ({ colaborador_id: id, data: diaSel, status, marcado_por: me.id, marcado_em: new Date().toISOString() }));
     const { error: er } = await sb.from('presenca').upsert(rows, { onConflict: 'colaborador_id,data' });
-    if (er) return ($('#msg').innerHTML = `<div class="erro">${esc(er.message)}</div>`);
-    rows.forEach(r => (ct.pres[r.colaborador_id] = r)); const y = window.scrollY; desenharControle(); window.scrollTo(0, y);
+    if (er) return erro(er.message); rows.forEach(r => (ct.pres[r.colaborador_id] = r)); redesenha();
   };
   document.querySelectorAll('[data-pr]').forEach(b => b.onclick = async () => {
-    const id = b.dataset.pr, igual = (ct.pres[id] || {}).status === b.dataset.st;
-    if (!igual) return marcar([id], b.dataset.st);
+    const id = b.dataset.pr;
+    if ((ct.pres[id] || {}).status !== b.dataset.st) return marcar([id], b.dataset.st);
     const { error: er } = await sb.from('presenca').delete().eq('colaborador_id', id).eq('data', diaSel);       // toque de novo = desmarca
-    if (er) return ($('#msg').innerHTML = `<div class="erro">${esc(er.message)}</div>`);
-    delete ct.pres[id]; const y = window.scrollY; desenharControle(); window.scrollTo(0, y);
+    if (er) return erro(er.message); delete ct.pres[id]; redesenha();
   });
   document.querySelectorAll('[data-todos]').forEach(b => b.onclick = () => {
-    const g = porSetor(ct.itens).find(x => x.setor === b.dataset.todos); if (!g) return;
-    marcar(g.subs.flatMap(s => s.itens).filter(x => x.tipo === 'trabalho' && !ct.pres[x.colaborador_id]).map(x => x.colaborador_id), 'presente');
+    const [setor, sub] = b.dataset.todos.split('|'), g = porSetor(ct.itens).find(x => x.setor === setor); if (!g) return;
+    marcar(g.subs.filter(s => (s.sub || '') === sub).flatMap(s => s.itens).filter(x => x.tipo === 'trabalho' && !ct.pres[x.colaborador_id]).map(x => x.colaborador_id), 'presente');
   });
   document.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => formDia(ct.itens.find(x => x.id === b.dataset.ed)));
   $('#inc').onclick = () => formDia(null);
+  document.querySelectorAll('[data-cx]').forEach(b => b.onclick = () => formSlot(b.dataset.cx, +b.dataset.o));
+  document.querySelectorAll('[data-info]').forEach(i => i.onchange = async () => {
+    i.style.outline = '2px solid var(--azul)';
+    const { error: er } = await sb.from('dia_info').upsert({ data: diaSel, [i.dataset.info]: i.value.trim() || null, atualizado_em: new Date().toISOString() }, { onConflict: 'data' });
+    i.style.outline = er ? '2px solid var(--verm)' : '2px solid var(--ok)'; setTimeout(() => (i.style.outline = ''), 1200);
+    if (er) erro(er.message); else ct.info = { ...(ct.info || {}), [i.dataset.info]: i.value.trim() || null };
+  });
+  $('#g-novo') && ($('#g-novo').onclick = formGavetao);
+  document.querySelectorAll('[data-gx]').forEach(b => b.onclick = async () => {
+    if (!confirm('Remover este gavetão?')) return;
+    const { error: er } = await sb.from('gavetao').delete().eq('id', b.dataset.gx); if (er) return erro(er.message);
+    ct.gav = ct.gav.filter(x => x.id !== b.dataset.gx); redesenha();
+  });
 }
+
+function formSlot(cx, ordem) {                   // quem assume o caixa neste turno, e a que horas
+  const atual = ct.mapa.find(m => m.caixa === cx && m.ordem === ordem);
+  const pessoas = ct.itens.filter(x => x.tipo === 'trabalho').sort((a, b) => a.c.nome.localeCompare(b.c.nome));
+  const dlg = dialogo(`<h3>${cx === 'Self' ? 'Self' : 'Caixa ' + esc(cx)} · ${ordem}º turno</h3>
+    <label for="s-col">Quem assume</label><select id="s-col"><option value="">Escolha…</option>${pessoas.map(x => `<option value="${x.colaborador_id}" data-h="${hhmm(x.horario_entrada)}" ${atual && atual.colaborador_id === x.colaborador_id ? 'selected' : ''}>${esc(x.c.nome)} (entra ${hhmm(x.horario_entrada)})</option>`).join('')}</select>
+    <label for="s-hora">A partir de que horas</label><input id="s-hora" inputmode="numeric" maxlength="5" placeholder="07:30" value="${atual ? hhmm(atual.hora) : ''}">`, async d => {
+    const col = $('#s-col').value, hr = $('#s-hora').value.trim();
+    if (!col) return 'Escolha quem assume o caixa.'; if (hr && !horaOk(hr)) return 'Horário inválido (use 07:30).';
+    const { error: er } = await sb.from('caixa_mapa').upsert({ data: diaSel, caixa: cx, ordem, colaborador_id: col, hora: hr ? horaFmt(hr) : null }, { onConflict: 'data,caixa,ordem' });
+    if (er) return er.message; d.close(); recarregarAgora();
+  });
+  $('#s-hora').addEventListener('input', autoHora);
+  $('#s-col').onchange = e => { const h = e.target.selectedOptions[0].dataset.h; if (h && !$('#s-hora').value) $('#s-hora').value = h; };
+  if (atual) {
+    const r = document.createElement('button'); r.type = 'button'; r.className = 'btn sec'; r.textContent = 'Remover'; r.id = 'd-rem';
+    $('#d-cancel').before(r);
+    r.onclick = async () => { const { error: er } = await sb.from('caixa_mapa').delete().eq('id', atual.id); if (er) return ($('#d-msg').innerHTML = `<div class="erro">${esc(er.message)}</div>`); dlg.close(); recarregarAgora(); };
+  }
+}
+async function recarregarAgora() { const ex = await buscaDia(); if (ex.erro) return; Object.assign(ct, ex); redesenha(); }
+
+function formGavetao() {
+  const lista = colabs.filter(c => c.ativo).sort((a, b) => (/fiscal/i.test(setorDe(b)) - /fiscal/i.test(setorDe(a))) || a.nome.localeCompare(b.nome));
+  dialogo(`<h3>Gavetão · ${esc(fData(diaSel))}</h3>
+    <label for="g-col">Quem retirou</label><select id="g-col"><option value="">Escolha…</option>${lista.map(c => `<option value="${c.id}">${esc(c.nome)} — ${esc(setorDe(c))}</option>`).join('')}</select>
+    <label for="g-val">Valor (R$)</label><input id="g-val" inputmode="decimal" placeholder="1000,00">
+    <label for="g-hora">Horário</label><input id="g-hora" inputmode="numeric" maxlength="5" placeholder="07:05">`, async d => {
+    const col = $('#g-col').value, v = Number($('#g-val').value.replace(/\./g, '').replace(',', '.')), hr = $('#g-hora').value.trim();
+    if (!col) return 'Escolha quem retirou.'; if (!isFinite(v) || v < 0 || !$('#g-val').value.trim()) return 'Informe o valor.'; if (hr && !horaOk(hr)) return 'Horário inválido (use 07:05).';
+    const { error: er } = await sb.from('gavetao').insert({ data: diaSel, colaborador_id: col, valor: v, hora: hr ? horaFmt(hr) : null });
+    if (er) return er.message; d.close(); recarregarAgora();
+  });
+  $('#g-hora').addEventListener('input', autoHora);
+}
+
 function formDia(d) {
   const sel = d ? null : colabs.filter(c => c.ativo && !ct.itens.some(x => x.colaborador_id === c.id && x.tipo === 'trabalho')).sort((a, b) => a.nome.localeCompare(b.nome));
   const campo = (id, rot, v) => `<div><label for="${id}">${rot}</label><input id="${id}" inputmode="numeric" maxlength="5" placeholder="00:00" value="${esc(hhmm(v))}" style="width:100%"></div>`;
   const dlg = dialogo(`<h3>${d ? 'Alterar o dia de ' + esc(d.c.nome) : 'Incluir pessoa no dia'} · ${esc(fData(diaSel))}</h3>
     ${d ? '' : `<label for="x-col">Colaborador</label><select id="x-col"><option value="">Escolha…</option>${sel.map(c => `<option value="${c.id}">${esc(c.nome)} — ${esc(setorDe(c))}</option>`).join('')}</select>`}
-    <label for="x-tipo">Situação no dia</label><select id="x-tipo"><option value="trabalho">Trabalhando</option>${d ? '<option value="folga">Folga</option><option value="afastado">Afastado (férias, atestado)</option>' : ''}</select>
+    <label for="x-tipo">Situação no dia</label><select id="x-tipo"><option value="trabalho">Trabalhando</option>${d ? '<option value="folga">Folga</option><option value="afastado">Férias / afastamento / atestado</option>' : ''}</select>
+    <div id="x-motivo-box"><label for="x-motivo">Motivo (ex.: Atestado, Férias)</label><input id="x-motivo" maxlength="100" value="${esc(d && d.tipo === 'afastado' ? d.observacao || '' : '')}"></div>
     <div id="x-horas" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${campo('x-ent', 'Entrada', d && d.horario_entrada)}${campo('x-sai', 'Saída', d && d.saida)}${campo('x-si', 'Saída p/ intervalo', d && d.saida_intervalo)}${campo('x-ret', 'Retorno', d && d.retorno)}</div>
     <p class="mut" style="margin:8px 0 0">Esta alteração vale só para este dia e muda a escala que todos veem.</p>`, async dl => {
     const tipo = $('#x-tipo').value, colId = d ? d.colaborador_id : $('#x-col').value, h = k => $('#x-' + k).value.trim();
     if (!colId) return 'Escolha o colaborador.';
     const row = { tipo, horario_entrada: null, saida_intervalo: null, retorno: null, saida: null, atualizado_em: new Date().toISOString() };
+    if (tipo === 'afastado') row.observacao = h('motivo') || null;
     if (tipo === 'trabalho') {
       if (!horaOk(h('ent')) || !horaOk(h('sai'))) return 'Informe entrada e saída no formato 07:30.';
       for (const k of ['si', 'ret']) if (h(k) && !horaOk(h(k))) return 'Horário de intervalo inválido (use 11:00).';
       if (!!h('si') !== !!h('ret')) return 'Informe saída e retorno do intervalo, ou deixe os dois em branco.';
       Object.assign(row, { horario_entrada: horaFmt(h('ent')), saida: horaFmt(h('sai')), saida_intervalo: h('si') ? horaFmt(h('si')) : null, retorno: h('ret') ? horaFmt(h('ret')) : null });
     }
-    let existente = d || ct.itens.find(x => x.colaborador_id === colId);
+    const existente = d || ct.itens.find(x => x.colaborador_id === colId);
     let r;
     if (existente) r = await sb.from('escala_dias').update(row).eq('id', existente.id).select('id');
     else { const e = escalaDoDia(diaSel); if (!e) return 'Este dia não está dentro de nenhuma escala publicada.'; r = await sb.from('escala_dias').insert({ ...row, escala_id: e.id, colaborador_id: colId, data: diaSel }).select('id'); }
     if (r.error || !r.data || !r.data.length) return r.error ? r.error.message : 'Não foi possível salvar.';
-    if (tipo !== 'trabalho') await sb.from('presenca').delete().eq('colaborador_id', colId).eq('data', diaSel);
-    dl.close(); vControle();
+    if (tipo !== 'trabalho') {                       // quem sai do trabalho perde a marcação e o lugar no mapa de caixas
+      await sb.from('presenca').delete().eq('colaborador_id', colId).eq('data', diaSel);
+      await sb.from('caixa_mapa').delete().eq('colaborador_id', colId).eq('data', diaSel);
+    }
+    dl.close(); vDia();
   });
   ['x-ent', 'x-sai', 'x-si', 'x-ret'].forEach(i => $('#' + i).addEventListener('input', autoHora));
-  const ajusta = () => ($('#x-horas').style.display = $('#x-tipo').value === 'trabalho' ? 'grid' : 'none'); $('#x-tipo').onchange = ajusta; if (d) $('#x-tipo').value = d.tipo; ajusta();
+  const ajusta = () => { const t = $('#x-tipo').value; $('#x-horas').style.display = t === 'trabalho' ? 'grid' : 'none'; $('#x-motivo-box').style.display = t === 'afastado' ? 'block' : 'none'; };
+  $('#x-tipo').onchange = ajusta; if (d) $('#x-tipo').value = d.tipo; ajusta();
   return dlg;
 }
 
@@ -1439,85 +1558,7 @@ function ligarTempoReal() {
 }
 
 /* ---------- escala do dia (fiscais), por setor ---------- */
-let diaSel = hoje(), diaManual = false, ddSetor = 'todos', dadosDia = { itens: [], avisos: {} };
-
-async function vDia() {
-  $('#app').innerHTML = '<p class="mut">Carregando…</p>';
-  try { await carregarBase(); } catch (e) { return erroTela(e.message); }
-  if (!diaManual && escalas.length) {          // hoje fora da escala publicada: abre no dia mais proximo
-    const ini = escalas[0].periodo_inicio, fim = escalas[escalas.length - 1].periodo_fim;
-    diaSel = diaSel < ini ? ini : diaSel > fim ? fim : diaSel; diaManual = true;
-  }
-  const [r, o] = await Promise.all([
-    escalaIds.length
-      ? sb.from('escala_dias').select('id,colaborador_id,tipo,horario_entrada,saida_intervalo,retorno,saida,pdv').eq('data', diaSel).in('escala_id', escalaIds)
-      : { data: [], error: null },
-    sb.from('ocorrencias').select('tipo,colaborador_id').eq('data_referencia', diaSel)]);
-  if (r.error) return erroTela(r.error.message);
-  const por = Object.fromEntries(colabs.map(c => [c.id, c])), avisos = {};
-  (o.data || []).forEach(x => (avisos[x.colaborador_id] ||= []).push(x.tipo));
-  dadosDia = { itens: r.data.map(d => ({ ...d, c: por[d.colaborador_id] })).filter(x => x.c && x.c.ativo), avisos };
-  desenharDia();
-}
-
-function desenharDia() {
-  const { itens } = dadosDia, grupos = porSetor(itens);
-  if (ddSetor !== 'todos' && !grupos.some(g => g.setor === ddSetor)) ddSetor = 'todos';
-  const mostra = grupos.filter(g => ddSetor === 'todos' || g.setor === ddSetor);
-  $('#app').innerHTML = `
-    <div class="linha noprint barra-dia" style="margin-bottom:10px">
-      <button class="btn sec peq" id="ant">◀</button><input type="date" id="dsel" value="${diaSel}" style="width:auto"><button class="btn sec peq" id="prox">▶</button>
-      <button class="btn sec peq" id="hj">Hoje</button><span class="grow"></span><button class="btn peq" id="imp">Imprimir</button>
-    </div>
-    <h2>Escala de ${esc(fData(diaSel))}/${pData(diaSel).getFullYear()} · Loja 313 - Paulistão 14 - Indaiatuba</h2>
-    ${itens.length
-      ? `<div class="chips noprint" id="chips" style="margin-bottom:6px">${chipsHtml([['todos', 'Todos os setores'], ...grupos.map(g => [g.setor, g.setor])], ddSetor)}</div>${mostra.map(blocoSetor).join('')}`
-      : '<div class="card">Não há escala publicada para este dia.</div>'}`;
-  const ir = d => { diaSel = d; diaManual = true; vDia(); };
-  $('#ant').onclick = () => ir(somaDias(diaSel, -1)); $('#prox').onclick = () => ir(somaDias(diaSel, 1));
-  $('#hj').onclick = () => ir(hoje()); $('#dsel').onchange = e => e.target.value && ir(e.target.value);
-  $('#imp').onclick = () => window.print();
-  const ch = $('#chips'); if (ch) ch.querySelectorAll('.chip').forEach(b => b.onclick = () => { ddSetor = b.dataset.s; desenharDia(); });
-  document.querySelectorAll('[data-pdv]').forEach(i => i.onchange = async () => {
-    i.style.outline = '2px solid var(--azul)';
-    const { error: er } = await sb.from('escala_dias').update({ pdv: i.value.trim() || null, atualizado_em: new Date().toISOString() }).eq('id', i.dataset.pdv);
-    i.style.outline = er ? '2px solid var(--verm)' : '2px solid var(--ok)';
-    setTimeout(() => (i.style.outline = ''), 1200);
-  });
-}
-
-function blocoSetor(g) {
-  const todos = g.subs.flatMap(s => s.itens);
-  const trab = todos.filter(x => x.tipo === 'trabalho'), fol = todos.filter(x => x.tipo === 'folga'), afa = todos.filter(x => x.tipo === 'afastado');
-  const n = t => trab.filter(x => turnoDe(x.horario_entrada) === t).length, temSub = g.subs.some(s => s.sub);
-  return `<section class="setor"><div class="setor-h"><h3>${esc(g.setor)}</h3><div class="resumo">
-      <span><b>${trab.length}</b> trabalhando</span><span>Abertura <b>${n('abertura')}</b></span><span>Intermediário <b>${n('intermediario')}</b></span>
-      <span>Fechamento <b>${n('fechamento')}</b></span><span>Folga <b>${fol.length}</b></span>${afa.length ? `<span>Afastado <b>${afa.length}</b></span>` : ''}
-    </div></div>${g.subs.map(s => blocoSub(s, temSub)).join('')}</section>`;
-}
-
-function blocoSub(s, temSub) {
-  const trab = s.itens.filter(x => x.tipo === 'trabalho').sort((a, b) => (a.horario_entrada + a.c.nome).localeCompare(b.horario_entrada + b.c.nome));
-  const fol = s.itens.filter(x => x.tipo === 'folga'), afa = s.itens.filter(x => x.tipo === 'afastado');
-  const nomes = l => l.map(x => x.c.nome).sort((a, b) => a.localeCompare(b)).map(esc).join(', ');
-  return `${temSub ? `<h4 class="sub">${esc(s.sub || 'Sem subsetor')}</h4>` : ''}
-    ${trab.length ? `<div class="card" style="padding:0;overflow:auto"><table class="cards">
-      <thead><tr><th>Nome</th><th>Entrada</th><th>Turno</th><th>Intervalo</th><th>Saída</th><th>PDV</th><th>Avisos</th></tr></thead>
-      <tbody>${trab.map(linhaDia).join('')}</tbody></table></div>` : ''}
-    ${fol.length ? `<p class="mut"><b>Folga (${fol.length}):</b> ${nomes(fol)}</p>` : ''}
-    ${afa.length ? `<p class="mut"><b>Afastados (${afa.length}):</b> ${nomes(afa)}</p>` : ''}`;
-}
-
-function linhaDia(d) {
-  const t = turnoDe(d.horario_entrada);
-  return `<tr><td class="c-nome" data-l="">${esc(d.c.nome)}<div class="mut" style="font-weight:400">${esc(d.c.cargo)}</div></td>
-    <td class="c-hora" data-l=""><b>${hhmm(d.horario_entrada)}</b></td>
-    <td data-l=""><span class="tag tu-${t}">${TURNOS[t]}</span></td>
-    <td class="i2" data-l="Intervalo">${hhmm(d.saida_intervalo)}–${hhmm(d.retorno)}</td>
-    <td class="i2" data-l="Saída">${hhmm(d.saida)}</td>
-    <td data-l="PDV">${ehFiscal() ? `<input data-pdv="${d.id}" value="${esc(d.pdv || '')}" maxlength="20" aria-label="PDV de ${esc(d.c.nome)}">` : (d.pdv ? `<span class="pdv">${esc(d.pdv)}</span>` : '–')}</td>
-    <td data-l="">${(dadosDia.avisos[d.colaborador_id] || []).map(t => `<span class="tag t-${t}">${esc(TIPOS[t])}</span>`).join(' ')}</td></tr>`;
-}
+let diaSel = hoje(), diaManual = false;
 
 /* ---------- escala geral (fiscais), por setor ---------- */
 let geSetor = 'todos', geEscala = null, geDados = [];
