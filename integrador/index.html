@@ -646,7 +646,7 @@ function lerVisaoMensal(pages) {
       for (let k = 0; k < colx.length && k < N; k++) {
         const ds = por[k].sort((a, b) => a.x - b.x).map(c => c.c);
         const esp = String(diaDe(k)).padStart(2, '0');
-        if (ds.length !== 2) continue;
+        if (ds.length < 2) continue;          // "dd" ou "dd/mm" (quando o período cruza o mês)
         for (let j = 0; j < 2; j++) { if (mapa[ds[j]] === undefined) mapa[ds[j]] = esp[j]; else if (mapa[ds[j]] !== esp[j]) mapa.__conflito = true; }
       }
     };
@@ -656,7 +656,7 @@ function lerVisaoMensal(pages) {
       /* colunas: itens dos dias da semana na linha "Dia" */
       const dia = blk.find(i => i.s.trim() === 'Dia');
       if (!dia) { avisos.push('Sem linha de dias para ' + h.nome); return; }
-      const wd = blk.filter(i => Math.abs(i.y - dia.y) < 1.5 && i.x > dia.x + 10).sort((a, b) => a.x - b.x);
+      const wd = blk.filter(i => Math.abs(i.y - dia.y) < 1.5 && i.x > dia.x + 10 && i.s.trim() !== '').sort((a, b) => a.x - b.x);
       const colx = wd.map(i => i.x + (i.w || 8) / 2);
       if (colx.length !== N) { avisos.push(`${h.nome}: ${colx.length} colunas de dias (esperado ${N}).`); }
       h.colx = colx; h.blk = blk;
