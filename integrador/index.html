@@ -595,7 +595,48 @@ function editarColab(c) {
 function lerVisaoMensal(pages) {
   const avisos = [];
   const PUA = /[\ue000-\uf8ff]/;
-  const linhaTxt = (its) => its.slice().sort((a, b) => a.x - b.x).map(i => i.s).join(' ');
+  const GAP = 1.3; // lacuna (em pt) acima da qual se considera que há um espaço entre palavras/tokens
+
+  /* junta itens (ordenados por x) num texto de linha, inserindo espaço onde há lacuna horizontal.
+     Necessário pois o pdf.js real quebra o texto em pedaços de 1-2 caracteres, sem espaços explícitos. */
+  const linhaTxt = (its, gap = GAP) => {
+    const s = its.slice().sort((a, b) => a.x - b.x);
+    let out = '', prevEnd = null;
+    for (const i of s) {
+      if (prevEnd !== null && i.x - prevEnd > gap) out += ' ';
+      out += i.s;
+      prevEnd = i.x + (i.w || 0);
+    }
+    return out;
+  };
+
+  /* agrupa itens em "tokens" (palavras) separados por lacuna horizontal > gap; preserva x0/x1 de cada token */
+  const tokenizar = (its, gap = GAP) => {
+    const s = its.slice().sort((a, b) => a.x - b.x);
+    const tokens = [];
+    let cur = null;
+    for (const i of s) {
+      if (cur && i.x - cur.x1 <= gap) { cur.text += i.s; cur.x1 = i.x + (i.w || 0); cur.itens.push(i); }
+      else { cur = { text: i.s, x0: i.x, x1: i.x + (i.w || 0), itens: [i] }; tokens.push(cur); }
+    }
+    return tokens;
+  };
+
+  /* agrupa itens em "linhas" (clusters de y próximos, dentro de tol) */
+  const agruparLinhas = (its, tol = 0.8) => {
+    const porY = new Map();
+    for (const i of its) { if (!porY.has(i.y)) porY.set(i.y, []); porY.get(i.y).push(i); }
+    const ys = [...porY.keys()].sort((a, b) => b - a);
+    const linhas = [];
+    for (const y of ys) {
+      const itens = porY.get(y);
+      const ult = linhas[linhas.length - 1];
+      if (ult && Math.abs(ult.y - y) <= tol) ult.itens.push(...itens);
+      else linhas.push({ y, itens: itens.slice() });
+    }
+    return linhas;
+  };
+
   /* período */
   let inicio = null, fim = null;
   for (const pg of pages) {
@@ -614,7 +655,7 @@ function lerVisaoMensal(pages) {
   out.dias = N;
   const diaDe = k => new Date(d0.getTime() + k * 864e5).getUTCDate();
 
-  /* expande itens em caracteres com posição */
+  /* expande itens em caracteres com posição (independe de como o pdf.js fragmentou os itens) */
   const chars = (its) => {
     const r = [];
     for (const i of its) {
@@ -627,15 +668,15 @@ function lerVisaoMensal(pages) {
 
   for (const pg of pages) {
     const its = pg.items;
-    /* cabeçalhos de funcionário: linha com "Ass." */
+    /* cabeçalhos de funcionário: varre as linhas da página e testa o padrão "nome chapa cargo Ass."
+       (não dá mais para procurar um item com a substring "Ass.": o pdf.js real fragmenta tudo em 1-2 caracteres) */
     const heads = [];
-    const ys = [...new Set(its.filter(i => /Ass\./.test(i.s)).map(i => i.y))];
-    for (const y of ys) {
-      const t = linhaTxt(its.filter(i => Math.abs(i.y - y) < 1.5)).replace(/[\ue000-\uf8ff]/g, ' ').replace(/\s+/g, ' ');
-      const m = t.match(/^\s*(.+?)\s*(\d{3}\.\d{4})\s+(.+?)\s*Ass\./);
-      if (m) heads.push({ y, nome: m[1].trim(), chapa: m[2], cargo: m[3].trim() });
-      else avisos.push('Cabeçalho de funcionário não reconhecido: "' + t.slice(0, 60) + '"');
+    for (const lin of agruparLinhas(its, 0.8)) {
+      const t = linhaTxt(lin.itens).replace(/[\ue000-\uf8ff]/g, '').replace(/\s+/g, ' ').trim();
+      const m = t.match(/^(.+?)\s+(\d{3}\.\d{4})\s+(.+?)\s*Ass\.?:?/);
+      if (m) heads.push({ y: lin.y, nome: m[1].trim(), chapa: m[2], cargo: m[3].trim() });
     }
+    if (!heads.length) { avisos.push('Nenhum cabeçalho de funcionário reconhecido numa página do PDF.'); continue; }
     heads.sort((a, b) => b.y - a.y);
     /* mapa glifo -> dígito, calibrado pela linha "Data" (dias do mês conhecidos) */
     const mapa = {};
@@ -653,18 +694,23 @@ function lerVisaoMensal(pages) {
     heads.forEach((h, bi) => {
       const topo = h.y, base = bi + 1 < heads.length ? heads[bi + 1].y : -1e9;
       const blk = its.filter(i => i.y < topo - 1 && i.y > base + 1);
-      /* colunas: itens dos dias da semana na linha "Dia" */
-      const dia = blk.find(i => i.s.trim() === 'Dia');
-      if (!dia) { avisos.push('Sem linha de dias para ' + h.nome); return; }
-      const wd = blk.filter(i => Math.abs(i.y - dia.y) < 1.5 && i.x > dia.x + 10 && i.s.trim() !== '').sort((a, b) => a.x - b.x);
-      const colx = wd.map(i => i.x + (i.w || 8) / 2);
+      const linhasBlk = agruparLinhas(blk, 0.8);
+      /* linha "Dia": o primeiro token da linha é exatamente "Dia"; os tokens seguintes são as colunas dos dias */
+      const diaLin = linhasBlk.find(l => {
+        const toks = tokenizar(l.itens);
+        return toks.length && toks[0].text.trim() === 'Dia';
+      });
+      if (!diaLin) { avisos.push('Sem linha de dias para ' + h.nome); return; }
+      const toksDia = tokenizar(diaLin.itens);
+      const wd = toksDia.slice(1);
+      const colx = wd.map(t => (t.x0 + t.x1) / 2);
       if (colx.length !== N) { avisos.push(`${h.nome}: ${colx.length} colunas de dias (esperado ${N}).`); }
-      h.colx = colx; h.blk = blk;
+      h.colx = colx; h.blk = blk; h.linhasBlk = linhasBlk;
     });
     /* calibra com todos os blocos da página */
     for (const h of heads) {
       if (!h.colx) continue;
-      const dl = h.blk.find(i => i.s.trim() === 'Data');
+      const dl = h.linhasBlk.find(l => linhaTxt(l.itens.filter(i => i.x < h.colx[0] - 10)).trim() === 'Data');
       if (dl) calibrar(dl.y, h.colx);
     }
     const dig = c => (/\d/.test(c) ? c : (c === ':' ? ':' : mapa[c]));
@@ -674,9 +720,10 @@ function lerVisaoMensal(pages) {
       const rotulos = [['ent', /^Entrada$/], ['si', /^Sa[ií]da intervalo$/], ['ret', /^Retorno$/], ['sai', /^Sa[ií]da$/]];
       let falhou = false;
       for (const [k, re] of rotulos) {
-        const lab = h.blk.find(i => re.test(i.s.trim()) && i.x < h.colx[0] - 10);
-        if (!lab) { avisos.push(`${h.nome}: linha "${k}" não encontrada.`); falhou = true; continue; }
-        const cs = chars(h.blk.filter(i => Math.abs(i.y - lab.y) < 4.2 && i.x + (i.w || 0) > h.colx[0] - 11 && i.x > h.colx[0] - 14));
+        const lin = h.linhasBlk.find(l => re.test(linhaTxt(l.itens.filter(i => i.x < h.colx[0] - 10)).trim()));
+        if (!lin) { avisos.push(`${h.nome}: linha "${k}" não encontrada.`); falhou = true; continue; }
+        const labY = lin.y;
+        const cs = chars(h.blk.filter(i => Math.abs(i.y - labY) < 4.2 && i.x + (i.w || 0) > h.colx[0] - 11 && i.x > h.colx[0] - 14));
         const por = h.colx.map(() => []);
         for (const c of cs) { let b = 0, bd = 1e9; h.colx.forEach((cx, j) => { const d = Math.abs(cx - c.x); if (d < bd) { bd = d; b = j; } }); if (bd < 11) por[b].push(c); }
         rows[k] = por.map(lst => {
