@@ -26,13 +26,13 @@ h2{font-size:17px;font-weight:600;margin:22px 0 10px}
 p{margin:0;color:var(--mute)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
-input[type=text],input[type=email],input[type=password],input[type=date],select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+input[type=text],input[type=email],input[type=password],input[type=date],select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
 button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:14px;cursor:pointer;width:100%}
 .pri{background:var(--az);color:var(--on)}
 .red{background:var(--vm);color:#fff}
 .sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
 button:disabled{opacity:.45;cursor:not-allowed}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--vm);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--vm);outline-offset:2px}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}
 a{color:var(--az);font-weight:600}
 .tabs button{padding:11px 2px;font-size:14px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
@@ -61,10 +61,13 @@ a{color:var(--az);font-weight:600}
 .home{display:grid;gap:14px;margin-top:18px}
 .opt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:24px 18px;border-radius:16px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:8px solid var(--az)}
 .opt.rec{border-left-color:var(--vm)}
-.opt b{font-size:30px;color:var(--az)}.opt.rec b{color:var(--vm)}
+.opt.nf{border-left-color:var(--ink)}
+.opt b{font-size:30px;color:var(--az)}.opt.rec b{color:var(--vm)}.opt.nf b{color:var(--ink)}
 .opt span{color:var(--mute);font-weight:400}
 .modt{display:inline-block;background:var(--az);color:var(--on);border-radius:999px;padding:3px 14px;font-size:14px;font-weight:600;margin:0 0 10px}
 .modt.rec{background:var(--vm);color:#fff}
+.modt.nf{background:var(--ink);color:var(--bg)}
+details{margin-top:4px}summary{cursor:pointer;font-weight:600;color:var(--az);padding:6px 0}
 .hide{display:none!important}
 .demo{background:var(--vm);color:#fff;text-align:center;font-size:13px;padding:6px}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(90px + env(safe-area-inset-bottom,0px));max-width:488px;margin:0 auto;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:10px;font-size:14px}
@@ -92,6 +95,7 @@ a{color:var(--az);font-weight:600}
   <div class="home">
     <button class="opt" data-m="pos"><b>POS</b><span>Fotos das maquininhas, por loja e PDV</span></button>
     <button class="opt rec" data-m="rec"><b>Rec</b><span>Fotos por nome do cliente</span></button>
+    <button class="opt nf" data-m="nf"><b>NF</b><span>Fotos de canhoto / nota fiscal, por nome</span></button>
   </div>
 </main>
 
@@ -105,7 +109,8 @@ a{color:var(--az);font-weight:600}
     <div class="card">
       <label for="loja">Loja</label><select id="loja"></select>
       <div id="gPdv"><label for="pdv">PDV</label><input type="text" id="pdv" inputmode="numeric" placeholder="Ex.: 04"></div>
-      <div id="gCli" class="hide"><label for="cli">Nome do cliente</label><input type="text" id="cli" placeholder="Ex.: André" autocomplete="off"></div>
+      <div id="gOp" class="hide"><label for="op">Operadora</label><select id="op"></select><div id="opCod" style="font-weight:600;color:var(--az);margin-top:6px"></div></div>
+      <div id="gCli" class="hide"><label for="cli" id="cliLbl">Nome do cliente</label><input type="text" id="cli" placeholder="Ex.: André" autocomplete="off"></div>
       <div id="gMov"><label for="mov">Data do movimento</label><input type="date" id="mov"></div>
       <label id="fotoLbl">Foto do POS</label>
       <div class="shot"><span id="shotTxt">Toque para tirar a foto</span><input type="file" id="foto" accept="image/*" capture="environment" aria-label="Tirar foto do POS"></div>
@@ -152,12 +157,25 @@ a{color:var(--az);font-weight:600}
     </div>
     <h2>Lista de lojas</h2>
     <div class="card" id="lj"></div>
+    <h2>Cadastro de operadoras</h2>
+    <div class="card">
+      <label for="no">Nome da operadora</label><input type="text" id="no" placeholder="Ex.: Operadora X">
+      <label for="nc">Código (Cod Op)</label><input type="text" id="nc" placeholder="Ex.: 101">
+      <div style="height:14px"></div><button class="pri" id="addo">Adicionar operadora</button>
+      <details><summary>Colar uma lista de operadoras</summary>
+        <label for="imp">Uma por linha: nome, depois um TAB ou ponto e vírgula, depois o código (dá para copiar duas colunas do Excel)</label>
+        <textarea id="imp" rows="6" placeholder="Operadora X;101"></textarea>
+        <div style="height:10px"></div><button class="sec" id="impb">Importar lista</button>
+      </details>
+    </div>
+    <h2>Lista de operadoras</h2>
+    <div class="card" id="lo"></div>
   </section>
 </main>
 
 <div class="bar hide" id="bar"><button class="pri" id="gerar" disabled>Baixar PDF do dia</button></div>
-<div id="ed" class="ov hide"><div class="card"><h2 style="margin-top:0">Editar legenda</h2><label for="eloja">Loja</label><select id="eloja"></select><div id="eP"><label for="epdv">PDV</label><input type="text" id="epdv" inputmode="numeric"><label for="emov">Data do movimento</label><input type="date" id="emov"></div><div id="eC" class="hide"><label for="ecli">Nome do cliente</label><input type="text" id="ecli"></div><div style="height:14px"></div><button class="pri" id="esalvar">Salvar alteração</button><div style="height:8px"></div><button class="sec" id="ecancel">Cancelar</button></div></div>
-<div id="pasta" class="ov hide"><div class="card"><h2 style="margin-top:0">Pasta de download (Rec)</h2>
+<div id="ed" class="ov hide"><div class="card"><h2 style="margin-top:0">Editar legenda</h2><label for="eloja">Loja</label><select id="eloja"></select><div id="eP"><label for="epdv">PDV</label><input type="text" id="epdv" inputmode="numeric"><div id="eO"><label for="eop">Operadora</label><select id="eop"></select></div><label for="emov">Data do movimento</label><input type="date" id="emov"></div><div id="eC" class="hide"><label for="ecli" id="eCliLbl">Nome do cliente</label><input type="text" id="ecli"></div><div style="height:14px"></div><button class="pri" id="esalvar">Salvar alteração</button><div style="height:8px"></div><button class="sec" id="ecancel">Cancelar</button></div></div>
+<div id="pasta" class="ov hide"><div class="card"><h2 style="margin-top:0" id="pastaTit">Pasta de download (Rec)</h2>
   <p id="pastaInfo"></p>
   <p style="margin-top:8px;font-size:14px">O navegador não aceita digitar o caminho. Escolha a pasta uma vez: ela fica gravada <b>neste computador</b> e você pode trocar quando quiser. Escolha uma pasta comum (ex.: <b>REC</b> em Documentos ou numa unidade de rede); o Chrome não permite escolher Downloads nem pastas do sistema.</p>
   <div style="height:14px"></div><button class="pri" id="pastaEsc">Escolher pasta</button>
@@ -172,7 +190,11 @@ var CFG=window.CFG||{URL:"",KEY:"",SENHA:"",EMAIL:"paulistao14.frente@paulistaoa
 
 var $=function(i){return document.getElementById(i)};
 var sb=(CFG.URL&&window.supabase)?supabase.createClient(CFG.URL,CFG.KEY):null;
-var me=null,demo=[],foto=null,hojeL=[],resL=[],mod="pos",pastaH=null;
+var me=null,demo=[],foto=null,hojeL=[],resL=[],mod="pos",pastas={},OPS=[];
+var MODS={pos:{t:"POS",foto:"Foto do POS"},rec:{t:"Rec",pref:"Rec",campo:"Nome do cliente",rot:"Cliente",foto:"Foto",busca:"Loja, cliente ou fiscal",nada:"cliente"},nf:{t:"NF",pref:"NF",campo:"Nome",rot:"Nome",foto:"Foto do canhoto / NF",busca:"Loja, nome ou fiscal",nada:"nome"}};
+function simp(){return mod!=="pos"}
+function PH(){return pastas[mod]||null}
+function chavePasta(m){return m==="rec"?"pastaRec":"pasta_"+m}
 function toast(t){var e=$("toast");e.textContent=t;e.classList.remove("hide");setTimeout(function(){e.classList.add("hide")},2800)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function fmt(d){return d.toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
@@ -186,29 +208,29 @@ function dia(n){var d=new Date();d.setHours(0,0,0,0);return new Date(d.getTime()
 async function buscar(de,ate,comFoto,campo){
   var mv=campo==="movimento";
   if(!sb){var k=mv?"m":"t";return demo.filter(function(r){return r.tipo===mod&&r[k]>=de&&r[k]<=ate}).sort(function(a,b){return b.t-a.t})}
-  var q=sb.from("registros").select("id,user_id,loja,pdv,criado_em,foto_path,fiscal,movimento,tipo,cliente").eq("tipo",mod);
+  var q=sb.from("registros").select("id,user_id,loja,pdv,criado_em,foto_path,fiscal,movimento,tipo,cliente,operadora,cod_op").eq("tipo",mod);
   q=mv?q.gte("movimento",iso(de)).lte("movimento",iso(ate)).order("movimento",{ascending:false}).order("criado_em",{ascending:false}):q.gte("criado_em",de.toISOString()).lte("criado_em",ate.toISOString()).order("criado_em",{ascending:false});
   q=await q.limit(1000);
-  if(q.error){toast(/tipo|cliente/.test(q.error.message)?"Falta rodar o SQL do passo 14 do guia (colunas tipo e cliente).":q.error.message);return[]}
+  if(q.error){toast(/tipo|cliente|operadora|cod_op/.test(q.error.message)?"Falta rodar o SQL novo do guia (passos 14 e 16).":q.error.message);return[]}
   var s={data:[]};
   if(comFoto&&q.data.length)s=await sb.storage.from("pos-fotos").createSignedUrls(q.data.map(function(r){return r.foto_path}),3600);
-  return q.data.map(function(r,i){return{id:r.id,uid:r.user_id,loja:r.loja,pdv:r.pdv,cliente:r.cliente||"",tipo:r.tipo,t:new Date(r.criado_em),m:pdata(r.movimento),fiscal:r.fiscal||"-",path:r.foto_path,url:s.data[i]?s.data[i].signedUrl:""}});
+  return q.data.map(function(r,i){return{id:r.id,uid:r.user_id,loja:r.loja,pdv:r.pdv,cliente:r.cliente||"",tipo:r.tipo,op:r.operadora||"",cod:r.cod_op||"",t:new Date(r.criado_em),m:pdata(r.movimento),fiscal:r.fiscal||"-",path:r.foto_path,url:s.data[i]?s.data[i].signedUrl:""}});
 }
-async function gravar(loja,pdv,f,mov,cli){
-  if(!sb){demo.push({id:Date.now(),uid:me.id,tipo:mod,cliente:cli||"",loja:loja,pdv:pdv,t:new Date(),m:pdata(mov),fiscal:me.nome,url:f.url});return}
+async function gravar(loja,pdv,f,mov,cli,op){
+  if(!sb){demo.push({id:Date.now(),uid:me.id,tipo:mod,cliente:cli||"",op:op?op.nome:"",cod:op?op.codigo:"",loja:loja,pdv:pdv,t:new Date(),m:pdata(mov),fiscal:me.nome,url:f.url});return}
   var p=me.id+"/"+Date.now()+".jpg",u=await sb.storage.from("pos-fotos").upload(p,f.blob,{contentType:"image/jpeg"});
   if(u.error)throw u.error;
-  var i=await sb.from("registros").insert({loja:loja,pdv:pdv,foto_path:p,fiscal:me.nome,movimento:mov,tipo:mod,cliente:cli||null});
+  var i=await sb.from("registros").insert({loja:loja,pdv:pdv,foto_path:p,fiscal:me.nome,movimento:mov,tipo:mod,cliente:cli||null,operadora:op?op.nome:null,cod_op:op?op.codigo:null});
   if(i.error)throw i.error;
 }
 async function apagar(r){
   if(!sb){demo=demo.filter(function(x){return x.id!==r.id});return}
   await sb.storage.from("pos-fotos").remove([r.path]);await sb.from("registros").delete().eq("id",r.id);
 }
-async function editar(r,loja,pdv,mov,cli){
-  var rec=mod==="rec";
-  if(!sb){r.loja=loja;if(rec)r.cliente=cli;else{r.pdv=pdv;r.m=pdata(mov)}return true}
-  var d=rec?{loja:loja,cliente:cli}:{loja:loja,pdv:pdv,movimento:mov};
+async function editar(r,loja,pdv,mov,cli,op){
+  var rec=simp();
+  if(!sb){r.loja=loja;if(rec)r.cliente=cli;else{r.pdv=pdv;r.m=pdata(mov);r.op=op?op.nome:"";r.cod=op?op.codigo:""}return true}
+  var d=rec?{loja:loja,cliente:cli}:{loja:loja,pdv:pdv,movimento:mov,operadora:op?op.nome:null,cod_op:op?op.codigo:null};
   var q=await sb.from("registros").update(d).eq("id",r.id).select("id");
   if(q.error||!q.data.length){toast("Sem permissão para editar. Falta rodar o SQL do guia.");return false}
   return true;
@@ -230,7 +252,7 @@ async function pdf(lista,titulo,btn){
       if(n===4){d.addPage();n=0;y0=10}
       var x=X[n%2],y=y0+Math.floor(n/2)*105;
       d.setFontSize(10);
-      d.text("Loja "+r.loja.split(" - ")[0]+" - PDV "+r.pdv,x,y+4);
+      d.text("Loja "+r.loja.split(" - ")[0]+" - PDV "+r.pdv+(r.cod?" - Cod Op "+r.cod:""),x,y+4);
       d.addImage(u,"JPEG",x,y+8,m.w*s,m.h*s);n++;
     }
     d.save("pos-"+new Date().toISOString().slice(0,10)+".pdf");
@@ -238,16 +260,18 @@ async function pdf(lista,titulo,btn){
   btn.disabled=false;btn.textContent=t0;
 }
 
-/* ---- pasta de download do Rec (guardada neste navegador) ---- */
+/* ---- pasta de download do Rec e da NF (uma para cada, guardada neste navegador) ---- */
 function idb(){return new Promise(function(ok,no){var r=indexedDB.open("pos_cfg",1);r.onupgradeneeded=function(){r.result.createObjectStore("kv")};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}})}
 async function kvGet(k){try{var d=await idb();return await new Promise(function(ok){var q=d.transaction("kv").objectStore("kv").get(k);q.onsuccess=function(){ok(q.result)};q.onerror=function(){ok(null)}})}catch(e){return null}}
 async function kvSet(k,v){var d=await idb();return new Promise(function(ok,no){var t=d.transaction("kv","readwrite");if(v==null)t.objectStore("kv").delete(k);else t.objectStore("kv").put(v,k);t.oncomplete=ok;t.onerror=function(){no(t.error)}})}
 function pastaTxt(){
-  var s=pastaH?"Salvando na pasta “"+pastaH.name+"”":"Salvando na pasta Downloads do navegador";
-  $("pastaTxt").textContent=s;$("pastaInfo").textContent=pastaH?"Pasta atual: "+pastaH.name:"Pasta atual: Downloads do navegador (padrão).";
+  var h=PH(),nm=MODS[mod].t;
+  $("pastaTxt").textContent=h?"Salvando na pasta “"+h.name+"”":"Salvando na pasta Downloads do navegador";
+  $("pastaInfo").textContent=h?"Pasta atual: "+h.name:"Pasta atual: Downloads do navegador (padrão).";
+  $("pastaTit").textContent="Pasta de download ("+nm+")";
 }
-async function garantirPasta(){
-  try{var p=await pastaH.queryPermission({mode:"readwrite"});if(p!=="granted")p=await pastaH.requestPermission({mode:"readwrite"});return p==="granted"}catch(e){return false}
+async function garantirPasta(h){
+  try{var p=await h.queryPermission({mode:"readwrite"});if(p!=="granted")p=await h.requestPermission({mode:"readwrite"});return p==="granted"}catch(e){return false}
 }
 async function nomeLivre(dir,nome){
   var base=nome.replace(/\.pdf$/i,""),n=nome,i=1;
@@ -255,30 +279,30 @@ async function nomeLivre(dir,nome){
 }
 async function salvarPdf(d,nome,usaPasta){
   if(usaPasta){
-    try{var n=await nomeLivre(pastaH,nome),fh=await pastaH.getFileHandle(n,{create:true}),w=await fh.createWritable();await w.write(d.output("blob"));await w.close();toast("Salvo na pasta "+pastaH.name+": "+n);return}
+    try{var h=PH(),n=await nomeLivre(h,nome),fh=await h.getFileHandle(n,{create:true}),w=await fh.createWritable();await w.write(d.output("blob"));await w.close();toast("Salvo na pasta "+h.name+": "+n);return}
     catch(e){toast("Não deu para salvar na pasta escolhida. Baixando normalmente.")}
-  }else if(pastaH)toast("Sem permissão para a pasta. Baixando normalmente.");
+  }else if(PH())toast("Sem permissão para a pasta. Baixando normalmente.");
   d.save(nome);
 }
 async function pdfRec(r,btn){
-  var t0=btn.textContent;btn.disabled=true;btn.textContent="Gerando...";
+  var t0=btn.textContent,M=MODS[mod];btn.disabled=true;btn.textContent="Gerando...";
   try{
-    var usaPasta=pastaH?await garantirPasta():false;
+    var usaPasta=PH()?await garantirPasta(PH()):false;
     var u=await paraDataUrl(r.url),m=await medida(u),s=Math.min(190/m.w,250/m.h);
     var d=new jspdf.jsPDF({unit:"mm",format:"a4"});
-    d.setFontSize(14);d.text("Paulistão Atacadista - Rec - "+r.cliente,10,14);
+    d.setFontSize(14);d.text("Paulistão Atacadista - "+M.t+" - "+r.cliente,10,14);
     d.addImage(u,"JPEG",10,22,m.w*s,m.h*s);
     var nome=String(r.cliente||"").replace(/[\\\/:*?"<>|]+/g,"").trim().replace(/\s+/g,"_");
-    await salvarPdf(d,"Rec_"+(nome||"cliente")+".pdf",usaPasta);
+    await salvarPdf(d,M.pref+"_"+(nome||M.nada)+".pdf",usaPasta);
   }catch(e){toast("Não foi possível gerar o PDF.")}
   btn.disabled=false;btn.textContent=t0;
 }
 
 /* ---------- telas ---------- */
 function linha(r,x){
-  var rec=mod==="rec",i=' data-i="'+r.id+'"';
-  var txt=rec?'<b>Cliente '+esc(r.cliente||"-")+'</b><small>Loja '+esc(r.loja)+' · '+esc(r.fiscal)+'<br>Foto '+fmt(r.t)+'</small>'
-    :'<b>Loja '+esc(r.loja)+'</b><small>PDV '+esc(r.pdv)+' · '+esc(r.fiscal)+'<br>Movimento '+fmtD(r.m)+' · foto '+fmt(r.t)+'</small>';
+  var rec=simp(),i=' data-i="'+r.id+'"';
+  var txt=rec?'<b>'+MODS[mod].rot+' '+esc(r.cliente||"-")+'</b><small>Loja '+esc(r.loja)+' · '+esc(r.fiscal)+'<br>Foto '+fmt(r.t)+'</small>'
+    :'<b>Loja '+esc(r.loja)+'</b><small>PDV '+esc(r.pdv)+(r.cod?' · Cod Op '+esc(r.cod):'')+' · '+esc(r.fiscal)+'<br>Movimento '+fmtD(r.m)+' · foto '+fmt(r.t)+'</small>';
   var bt=x?'<div class="ac">'+(rec?'<button class="ed" data-a="d"'+i+'>Baixar PDF</button>':'')+'<button class="ed" data-a="e"'+i+'>Editar</button><button class="x" data-a="x"'+i+'>Excluir</button></div>':'';
   return'<div class="row"><img src="'+r.url+'" alt="Foto"><div>'+txt+'</div>'+bt+'</div>';
 }
@@ -297,7 +321,7 @@ async function painel(){
 }
 async function pesquisar(){
   var de=$("de").value?new Date($("de").value+"T00:00:00"):dia(30),ate=$("ate").value?new Date($("ate").value+"T23:59:59"):new Date(),q=$("q").value.toLowerCase();
-  resL=(await buscar(de,ate,true,"movimento")).filter(function(r){return(r.loja+" "+r.pdv+" "+(r.cliente||"")+" "+r.fiscal).toLowerCase().indexOf(q)>-1});
+  resL=(await buscar(de,ate,true,"movimento")).filter(function(r){return(r.loja+" "+r.pdv+" "+(r.cliente||"")+" "+(r.op||"")+" "+(r.cod||"")+" "+r.fiscal).toLowerCase().indexOf(q)>-1});
   $("resn").textContent=resL.length+" resultado(s)";
   $("res").innerHTML=resL.length?resL.map(function(r){return linha(r,true)}).join(""):"<p>Nada encontrado.</p>";
   $("pdfres").disabled=!resL.length;
@@ -306,22 +330,23 @@ function aba(n){
   ["reg","pai","pes","fis"].forEach(function(k){$("p-"+k).classList.toggle("hide",k!==n)});
   document.querySelectorAll(".tabs button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-t")===n)});
   $("bar").classList.toggle("hide",n!=="reg"||mod!=="pos");
-  if(n==="reg")hoje();if(n==="pai")painel();if(n==="fis"){fisRender();lojasRender()}
+  if(n==="reg"){hoje();fillOp()}if(n==="pai")painel();if(n==="fis"){fisRender();lojasRender();opsRender()}
   if(n==="pes"){if(!$("de").value){var h=new Date(),s=h.getFullYear()+"-"+String(h.getMonth()+1).padStart(2,"0")+"-"+String(h.getDate()).padStart(2,"0");$("de").value=s;$("ate").value=s}pesquisar()}
 }
-async function iniciar(){await carregarLojas();
+async function iniciar(){await carregarLojas();await carregarOps();
   $("login").classList.add("hide");$("ub").classList.remove("hide");$("quem").textContent=me.nome;
   $("mov").value=iso(new Date());$("mov").max=iso(new Date());
   irInicio();
 }
 function irModulo(m){
-  mod=m;var rec=m==="rec";
-  $("modt").textContent=rec?"Rec":"POS";$("modt").className="modt"+(rec?" rec":"");
+  mod=m;var rec=m!=="pos",M=MODS[m];
+  $("modt").textContent=M.t;$("modt").className="modt"+(rec?" "+m:"");
   $("gPdv").classList.toggle("hide",rec);$("gMov").classList.toggle("hide",rec);$("gCli").classList.toggle("hide",!rec);
-  $("fotoLbl").textContent=rec?"Foto":"Foto do POS";
-  $("lq").textContent=rec?"Loja, cliente ou fiscal":"Loja, PDV ou fiscal";
+  if(rec){$("cliLbl").textContent=M.campo;$("eCliLbl").textContent=M.campo;$("cli").placeholder="Ex.: André"}
+  $("fotoLbl").textContent=M.foto;
+  $("lq").textContent=rec?M.busca:"Loja, PDV ou fiscal";
   $("lde").textContent=rec?"De":"Movimento de";$("late").textContent=rec?"Até":"Movimento até";
-  $("boxPdfRes").classList.toggle("hide",rec);$("pastaBar").classList.toggle("hide",!(rec&&window.showDirectoryPicker));
+  $("boxPdfRes").classList.toggle("hide",rec);fillOp();$("pastaBar").classList.toggle("hide",!(rec&&window.showDirectoryPicker));pastaTxt();
   $("home").classList.add("hide");$("app").classList.remove("hide");$("inicio").classList.remove("hide");
   $("tabs").classList.toggle("hide",me.role!=="admin");
   foto=null;$("shotTxt").textContent="Toque para tirar a foto";$("foto").value="";$("foto2").value="";
@@ -354,6 +379,41 @@ async function renomearLoja(id,velho,novo){
     await sb.from("registros").update({loja:novo}).eq("loja",velho);
   }
   toast("Loja atualizada.");await carregarLojas();lojasRender();
+}
+
+/* ---------- operadoras ---------- */
+var demoO=[{id:1,nome:"Operadora A",codigo:"101"},{id:2,nome:"Operadora B",codigo:"202"}];
+async function listaO(){if(!sb)return demoO.slice();var q=await sb.from("operadoras").select("id,nome,codigo").order("nome");return q.data||[]}
+function opAtual(){return OPS.filter(function(x){return x.nome===$("op").value})[0]||null}
+function opSel(){var o=opAtual();$("opCod").textContent=o?"Cod Op: "+o.codigo:""}
+function fillOp(){
+  var cur=$("op").value;
+  $("op").innerHTML='<option value="">Selecione a operadora</option>'+OPS.map(function(o){return"<option>"+esc(o.nome)+"</option>"}).join("");
+  if(OPS.some(function(o){return o.nome===cur}))$("op").value=cur;
+  $("gOp").classList.toggle("hide",simp()||!OPS.length);opSel();
+}
+async function carregarOps(){OPS=await listaO();fillOp()}
+async function opsRender(){var l=await listaO();$("lo").innerHTML=l.length?l.map(function(f){return'<div class="row" data-id="'+f.id+'" data-n="'+esc(f.nome)+'" data-c="'+esc(f.codigo)+'"><div><b>'+esc(f.nome)+'</b><small>Cod Op '+esc(f.codigo)+'</small></div><div class="ac"><button class="ed" data-a="oe">Editar</button><button class="x" data-a="ox">Remover</button></div></div>'}).join(""):"<p>Nenhuma operadora cadastrada ainda.</p>"}
+async function salvarOp(id,velho,nome,cod){
+  if(!sb){demoO.forEach(function(x){if(String(x.id)===id){x.nome=nome;x.codigo=cod}});demo.forEach(function(r){if(r.op===velho){r.op=nome;r.cod=cod}})}
+  else{
+    var q=await sb.from("operadoras").update({nome:nome,codigo:cod}).eq("id",id);
+    if(q.error){toast(q.error.code==="23505"?"Essa operadora já existe.":"Erro: "+q.error.message);return}
+    await sb.from("registros").update({operadora:nome,cod_op:cod}).eq("operadora",velho);
+  }
+  toast("Operadora atualizada.");await carregarOps();opsRender();
+}
+function lerLista(txt){
+  var out=[];
+  txt.split(/\r?\n/).forEach(function(l){
+    l=l.trim();if(!l)return;
+    var p=l.split(/\t|;/);
+    if(p.length<2){var i=l.lastIndexOf(",");p=i>0?[l.slice(0,i),l.slice(i+1)]:[l]}
+    var n=(p[0]||"").trim(),c=(p[1]||"").trim();
+    if(!n||!c||/^(nome|operadora)$/i.test(n))return;
+    out.push({nome:n,codigo:c});
+  });
+  return out;
 }
 
 /* ---------- eventos ---------- */
@@ -390,12 +450,13 @@ $("sair").onclick=async function(){try{localStorage.removeItem("pos_fiscal")}cat
 function lerFoto(e){var f=e.target.files[0];if(!f)return;comprimir(f).then(function(c){foto=c;$("shotTxt").innerHTML='<img src="'+c.url+'" alt="Pré-visualização">'})}
 $("foto").onchange=lerFoto;$("foto2").onchange=lerFoto;
 $("salvar").onclick=async function(){
-  var rec=mod==="rec",p=$("pdv").value.trim(),c=$("cli").value.trim();
-  if(rec){if(!c){toast("Informe o nome do cliente.");return}}else if(!p){toast("Informe o número do PDV.");return}
+  var rec=simp(),p=$("pdv").value.trim(),c=$("cli").value.trim(),op=rec?null:opAtual();
+  if(rec){if(!c){toast("Informe o "+MODS[mod].nada+".");return}}
+  else{if(!p){toast("Informe o número do PDV.");return}if(OPS.length&&!op){toast("Escolha a operadora.");return}}
   if(!foto){toast("Tire a foto antes de salvar.");return}
   if(!rec&&!$("mov").value){toast("Informe a data do movimento.");return}
   var b=$("salvar");b.disabled=true;
-  try{await gravar($("loja").value,rec?"":p,foto,rec?iso(new Date()):$("mov").value,rec?c:null);foto=null;$("pdv").value="";$("cli").value="";$("foto").value="";$("foto2").value="";$("shotTxt").textContent="Toque para tirar a foto";toast("Registro salvo.");hoje()}
+  try{await gravar($("loja").value,rec?"":p,foto,rec?iso(new Date()):$("mov").value,rec?c:null,op);foto=null;$("pdv").value="";$("cli").value="";$("op").value="";opSel();$("foto").value="";$("foto2").value="";$("shotTxt").textContent="Toque para tirar a foto";toast("Registro salvo.");hoje()}
   catch(e){toast("Erro ao salvar: "+(e.message||e))}
   b.disabled=false;
 };
@@ -415,31 +476,64 @@ $("lj").onclick=async function(e){
   if(!sb)demoL=demoL.filter(function(x){return String(x.id)!==id});else await sb.from("lojas").delete().eq("id",id);
   await carregarLojas();lojasRender();
 };
+$("op").onchange=opSel;
+$("addo").onclick=async function(){
+  var n=$("no").value.trim(),c=$("nc").value.trim();
+  if(!n||!c){toast("Informe o nome e o código da operadora.");return}
+  if(!sb)demoO.push({id:Date.now(),nome:n,codigo:c});
+  else{var q=await sb.from("operadoras").insert({nome:n,codigo:c});if(q.error){toast(q.error.code==="23505"?"Essa operadora já existe.":"Erro: "+q.error.message);return}}
+  $("no").value="";$("nc").value="";toast("Operadora adicionada.");await carregarOps();opsRender();
+};
+$("impb").onclick=async function(){
+  var l=lerLista($("imp").value);
+  if(!l.length){toast("Nada para importar. Use uma linha por operadora: nome e código.");return}
+  if(!sb){l.forEach(function(o){var x=demoO.filter(function(d){return d.nome===o.nome})[0];if(x)x.codigo=o.codigo;else demoO.push({id:Date.now()+Math.random(),nome:o.nome,codigo:o.codigo})})}
+  else{var q=await sb.from("operadoras").upsert(l,{onConflict:"nome"});if(q.error){toast("Erro: "+q.error.message);return}}
+  $("imp").value="";toast(l.length+" operadora(s) importada(s).");await carregarOps();opsRender();
+};
+$("lo").onclick=async function(e){
+  var b=e.target.closest("button[data-a]");if(!b)return;
+  var row=b.closest(".row"),id=row.getAttribute("data-id"),n=row.getAttribute("data-n"),c=row.getAttribute("data-c"),a=b.getAttribute("data-a");
+  if(a==="oe"){row.innerHTML='<div style="flex:1"><input type="text" value="'+esc(n)+'" aria-label="Nome da operadora"><input type="text" value="'+esc(c)+'" aria-label="Código" style="margin-top:6px"></div><div class="ac"><button class="ed" data-a="os">Salvar</button><button class="x" data-a="oc">Cancelar</button></div>';return}
+  if(a==="oc"){opsRender();return}
+  if(a==="os"){var v=row.querySelectorAll("input"),nn=v[0].value.trim(),cc=v[1].value.trim();if(!nn||!cc){toast("Informe nome e código.");return}if(nn!==n||cc!==c)await salvarOp(id,n,nn,cc);else opsRender();return}
+  if(b.textContent!=="Confirmar?"){b.textContent="Confirmar?";setTimeout(function(){b.textContent="Remover"},3000);return}
+  if(!sb)demoO=demoO.filter(function(x){return String(x.id)!==id});else await sb.from("operadoras").delete().eq("id",id);
+  await carregarOps();opsRender();
+};
 $("pastaCfg").onclick=function(e){e.preventDefault();pastaTxt();$("pasta").classList.remove("hide")};
 $("pastaFecha").onclick=function(){$("pasta").classList.add("hide")};
 $("pastaEsc").onclick=async function(){
   if(!window.showDirectoryPicker){toast("Este navegador não permite escolher pasta. Use o Chrome ou o Edge no computador.");return}
   try{
-    var h=await window.showDirectoryPicker({id:"rec",mode:"readwrite"});
-    pastaH=h;try{await kvSet("pastaRec",h)}catch(e){toast("A pasta vale só até fechar a página (o navegador não deixou gravar).")}
+    var h=await window.showDirectoryPicker({id:mod,mode:"readwrite"});
+    pastas[mod]=h;try{await kvSet(chavePasta(mod),h)}catch(e){toast("A pasta vale só até fechar a página (o navegador não deixou gravar).")}
     pastaTxt();$("pasta").classList.add("hide");toast("Pasta salva: "+h.name);
   }catch(e){if(e&&e.name!=="AbortError")toast("Não foi possível usar essa pasta. Escolha outra (o Chrome bloqueia pastas do sistema).")}
 };
-$("pastaLimpar").onclick=async function(){pastaH=null;try{await kvSet("pastaRec",null)}catch(e){}pastaTxt();$("pasta").classList.add("hide");toast("Voltou para a pasta Downloads.")};
+$("pastaLimpar").onclick=async function(){pastas[mod]=null;try{await kvSet(chavePasta(mod),null)}catch(e){}pastaTxt();$("pasta").classList.add("hide");toast("Voltou para a pasta Downloads.")};
 var edR=null,edF=null;
 function abrirEd(r,f){
-  edR=r;edF=f;var rec=mod==="rec",l=LOJAS.slice();if(l.indexOf(r.loja)<0)l.push(r.loja);
+  edR=r;edF=f;var rec=simp(),l=LOJAS.slice();if(l.indexOf(r.loja)<0)l.push(r.loja);
   $("eloja").innerHTML=l.map(function(o){return"<option"+(o===r.loja?" selected":"")+">"+esc(o)+"</option>"}).join("");
   $("eP").classList.toggle("hide",rec);$("eC").classList.toggle("hide",!rec);
-  if(rec)$("ecli").value=r.cliente||"";else{$("epdv").value=r.pdv;$("emov").value=iso(r.m);$("emov").max=iso(new Date())}
+  if(rec)$("ecli").value=r.cliente||"";
+  else{
+    $("epdv").value=r.pdv;$("emov").value=iso(r.m);$("emov").max=iso(new Date());
+    var lo=OPS.slice();if(r.op&&!lo.some(function(o){return o.nome===r.op}))lo.push({nome:r.op,codigo:r.cod});
+    $("eop").innerHTML='<option value="">(sem operadora)</option>'+lo.map(function(o){return"<option"+(o.nome===r.op?" selected":"")+">"+esc(o.nome)+"</option>"}).join("");
+    $("eO").classList.toggle("hide",!lo.length);
+  }
   $("ed").classList.remove("hide");
 }
 $("ecancel").onclick=function(){$("ed").classList.add("hide")};
 $("esalvar").onclick=async function(){
-  var rec=mod==="rec",p=$("epdv").value.trim(),c=$("ecli").value.trim();
-  if(rec){if(!c){toast("Informe o nome do cliente.");return}}
+  var rec=simp(),p=$("epdv").value.trim(),c=$("ecli").value.trim();
+  if(rec){if(!c){toast("Informe o "+MODS[mod].nada+".");return}}
   else{if(!p){toast("Informe o PDV.");return}if(!$("emov").value){toast("Informe a data do movimento.");return}}
-  if(await editar(edR,$("eloja").value,p,$("emov").value,c)){$("ed").classList.add("hide");toast("Legenda atualizada.");edF()}
+  var nomeOp=$("eop").value,op=null;
+  if(!rec&&nomeOp){op=OPS.filter(function(o){return o.nome===nomeOp})[0]||{nome:nomeOp,codigo:edR.cod}}
+  if(await editar(edR,$("eloja").value,p,$("emov").value,c,op)){$("ed").classList.add("hide");toast("Legenda atualizada.");edF()}
 };
 async function acao(e,get,refresh){
   var b=e.target.closest("button[data-a]");if(!b)return;
@@ -456,7 +550,7 @@ $("per").onchange=painel;$("busca").onclick=pesquisar;
 $("pdfres").onclick=function(){pdf(resL,"Resultado da pesquisa",$("pdfres"))};
 
 /* ---------- início ---------- */
-kvGet("pastaRec").then(function(h){if(h)pastaH=h;pastaTxt()});
+["rec","nf"].forEach(function(m){kvGet(chavePasta(m)).then(function(h){if(h)pastas[m]=h;pastaTxt()})});
 var falha=!!CFG.URL&&!window.supabase;
 $("email").value=CFG.EMAIL;$("email").readOnly=true;carregarNomes();
 if(CFG.SENHA){$("boxS").classList.add("hide");$("lp").textContent="Escolha seu nome para entrar."}
@@ -467,7 +561,7 @@ else if(!sb){
   var c=document.createElement("canvas");c.width=640;c.height=860;var x=c.getContext("2d");x.fillStyle="#f4f4f0";x.fillRect(0,0,640,860);x.fillStyle="#333";x.font="28px sans-serif";x.fillText("COMPROVANTE POS (exemplo)",60,100);for(var k=0;k<12;k++)x.fillRect(60,160+k*50,300+(k*37)%240,12);
   var ph=c.toDataURL("image/jpeg",.7),fs=["Ana","Bruno","Carla"];
   var cs=["André","Marcos","Patrícia","Joana"];
-  for(var i=0;i<18;i++){var tt=new Date(Date.now()-(i%9)*864e5-i*36e5);demo.push({id:i+1,uid:"x",tipo:i%3===2?"rec":"pos",cliente:i%3===2?cs[i%4]:"",loja:CFG.LOJAS[i%3],pdv:String(1+i%6).padStart(2,"0"),t:tt,m:new Date(tt.getFullYear(),tt.getMonth(),tt.getDate()),fiscal:fs[i%3],url:ph})}
+  for(var i=0;i<18;i++){var tt=new Date(Date.now()-(i%9)*864e5-i*36e5);demo.push({id:i+1,uid:"x",tipo:i%3===2?(i%2?"nf":"rec"):"pos",cliente:i%3===2?cs[i%4]:"",op:i%3===2?"":(i%2?"Operadora A":"Operadora B"),cod:i%3===2?"":(i%2?"101":"202"),loja:CFG.LOJAS[i%3],pdv:String(1+i%6).padStart(2,"0"),t:tt,m:new Date(tt.getFullYear(),tt.getMonth(),tt.getDate()),fiscal:fs[i%3],url:ph})}
 }else{
   sb.auth.getSession().then(function(r){if(r.data.session){var n=null;try{n=localStorage.getItem("pos_fiscal")}catch(e){}entrarCom(r.data.session.user,r.data.session.user.email,n)}});
 }
