@@ -980,22 +980,30 @@ async function vMinhaEscala() {
     : { data: [], error: null };
   if (error) return erroTela('Não consegui carregar: ' + error.message);
   if (!data.length) return ($('#app').innerHTML = '<div class="card">Sua escala ainda não foi publicada.</div>');
-  const h = hoje(), semanas = [];
-  data.forEach(d => {
-    const dt = pData(d.data), seg = somaDias(d.data, -((dt.getDay() + 6) % 7));
-    let s = semanas.find(x => x.seg === seg); if (!s) semanas.push(s = { seg, dias: [] }); s.dias.push(d);
-  });
+  const h = hoje();
+  const porData = Object.fromEntries(data.map(d => [d.data, d]));
+  const datas = data.map(d => d.data);
   const prox = data.find(d => d.data >= h && d.tipo === 'trabalho');
   const resumo = d => `Intervalo ${hhmm(d.saida_intervalo)}–${hhmm(d.retorno)} · Saída ${hhmm(d.saida)}`;
-  $('#app').innerHTML = `<h2>Minha escala</h2>
-    ${prox ? `<div class="card"><span class="mut">Próximo dia de trabalho</span><div class="hora">${esc(fData(prox.data))} · entrada ${hhmm(prox.horario_entrada)}</div><div class="mut">${esc(resumo(prox))}</div>${prox.pdv ? `<p style="margin:8px 0 0"><span class="pdv">PDV ${esc(prox.pdv)}</span></p>` : ''}</div>` : ''}
-    ${semanas.map(s => `<div class="card semana"><h3>Semana de ${esc(fData(s.seg))}</h3>${s.dias.map(d => `
-      <div class="dia ${d.tipo !== 'trabalho' ? 'folga' : ''} ${d.data === h ? 'hoje' : ''}">
-        <div class="d">${esc(fData(d.data).split(' ')[0])}<small>${esc(fData(d.data).split(' ')[1])}</small></div>
-        ${d.tipo === 'trabalho' ? `<div class="det"><div class="hora">${hhmm(d.horario_entrada)}</div><div class="mut">${esc(resumo(d))}</div></div>`
-          : d.tipo === 'afastado' ? '<div><span class="tag t-vista">Afastado</span></div>' : '<div>Folga</div>'}
-        <div class="grow"></div>${d.pdv ? `<span class="pdv">PDV ${esc(d.pdv)}</span>` : ''}
-      </div>`).join('')}</div>`).join('')}`;
+  const cel = (d, campo) => {
+    const x = porData[d], cl = d === h ? 'hoje' : '';
+    if (x.tipo === 'folga') return campo[0] === 'Horas trabalhadas' ? `<td class="${cl}"></td>` : `<td class="folga ${cl}">FOLGA</td>`;
+    if (x.tipo === 'afastado') return campo[0] === 'Horas trabalhadas' ? `<td class="${cl}"></td>` : `<td class="afastado ${cl}" title="Afastado">AFASTADO</td>`;
+    const v = campo[1](x);
+    if (campo[0] === 'Entrada' && x.pdv) return `<td class="${cl}" title="PDV ${esc(x.pdv)}">${v}<br><b style="color:var(--verm);font-size:11px">${esc(x.pdv)}</b></td>`;
+    return `<td class="${cl}">${v}</td>`;
+  };
+  let totMin = 0;
+  data.forEach(x => { if (x.tipo === 'trabalho') { const hh = horasTrabalhadas(x); if (hh) { const [a, b] = hh.split(':').map(Number); totMin += a * 60 + b; } } });
+  const totalHoras = `${String(Math.floor(totMin / 60)).padStart(2, '0')}:${String(totMin % 60).padStart(2, '0')}`;
+  $('#app').innerHTML = `<div class="linha noprint"><h2 class="grow">Minha escala</h2><button class="btn peq" id="imp">Imprimir</button></div>
+    ${prox ? `<div class="card noprint"><span class="mut">Próximo dia de trabalho</span><div class="hora">${esc(fData(prox.data))} · entrada ${hhmm(prox.horario_entrada)}</div><div class="mut">${esc(resumo(prox))}</div>${prox.pdv ? `<p style="margin:8px 0 0"><span class="pdv">PDV ${esc(prox.pdv)}</span></p>` : ''}</div>` : ''}
+    <div class="matriz-cab"><span class="mut">Período: ${esc(fDataBR(datas[0]))} a ${esc(fDataBR(datas[datas.length - 1]))} · Total de horas: <b>${totalHoras}</b></span></div>
+    <div class="matriz"><table><thead><tr><th>Dados</th>${datas.map(d => `<th class="${d === h ? 'hoje' : ''} ${pData(d).getDay() === 0 ? 'dom' : ''}">${esc(fData(d).split(' ')[1])}<br>${esc(fData(d).split(' ')[0])}</th>`).join('')}</tr></thead>
+    <tbody>${CAMPOS_GERAL.map(campo => `<tr class="linha-campo ${campo[0] === 'Horas trabalhadas' ? 'linha-horas' : ''}"><td>${campo[0]}</td>${datas.map(d => cel(d, campo)).join('')}</tr>`).join('')}</tbody></table></div>`;
+  $('#imp').onclick = () => window.print();
+  const mz = document.querySelector('.matriz'), hj = mz && mz.querySelector('th.hoje');
+  if (hj) mz.scrollLeft = Math.max(0, hj.offsetLeft - mz.querySelector('th').offsetWidth - 8);
 }
 
 /* ---------- enviar aviso ---------- */
