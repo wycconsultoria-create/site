@@ -60,7 +60,9 @@
   .hora{font-size:20px;font-weight:800;color:var(--azul)}
   .pdv{background:var(--verm);color:#fff;border-radius:8px;padding:3px 10px;font-weight:700}
   table{border-collapse:collapse;width:100%}
-  .kpis{gap:10px}.kpi{flex:1;min-width:96px;background:var(--card);border:1px solid var(--bor);border-radius:12px;padding:8px 12px;color:var(--mut);font-size:13px}.kpi b{display:block;font-size:24px;color:var(--azul);line-height:1.1}
+  .kpis{gap:10px}.kpi{flex:1;min-width:96px;background:var(--card);border:1px solid var(--bor);border-radius:12px;padding:8px 12px;color:var(--mut);font-size:13px;cursor:pointer;user-select:none}.kpi b{display:block;font-size:24px;color:var(--azul);line-height:1.1}
+  .kpi.on{background:var(--azul);color:#fff;border-color:var(--azul)}.kpi.on b{color:#fff}
+  .chipflt{cursor:pointer;border-radius:999px;padding:2px 9px;user-select:none}.chipflt:hover{background:var(--azul-cl)}.chipflt.on{background:var(--azul);color:#fff;font-weight:700}.chipflt.on b{color:#fff}
   tr.det td{border-top:0}
   .duo{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
   @media(min-width:1280px){.duo{grid-template-columns:minmax(0,2.1fr) minmax(300px,1fr)}.mapa{position:sticky;top:8px}}
@@ -89,6 +91,18 @@
   .matriz thead th{position:sticky;top:0;z-index:2}.matriz thead th:first-child{z-index:3;background:var(--azul-cl)}
   .matriz td.F{color:#9aa3b2;background:#f3f5f9}.matriz th.hoje,.matriz td.hoje{outline:2px solid var(--verm);outline-offset:-2px}
   .matriz th.dom{color:var(--verm)}
+  .matriz td.folga{background:#f6a821;color:#5a3200;font-weight:800;font-size:11px}
+  .matriz td.afastado{background:#c6d4f0;color:#1f3864;font-weight:800;font-size:11px}
+  .matriz tr.pessoa-hdr td{background:var(--azul-cl);color:var(--azul);font-weight:700;text-align:left;padding:7px 8px}
+  .matriz tr.pessoa-hdr td:first-child{position:sticky;left:0;z-index:1}
+  .matriz tr.linha-campo td:first-child{font-weight:600;color:var(--mut);background:#fafbfd}
+  .matriz tr.linha-horas td{color:var(--azul);font-weight:700}
+  .matriz-cab{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:2px 0 10px}
+  .matriz-cab h2{margin:0}.matriz-cab .mut{font-size:13px}
+  @media print{
+    .matriz tr.pessoa-hdr{break-inside:avoid;break-before:page}
+    .matriz tr.pessoa-hdr:first-of-type{break-before:auto}
+  }
   #toasts{position:fixed;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;z-index:50;max-width:min(92vw,380px)}
   .toast{background:var(--azul-esc);color:#fff;border-left:6px solid var(--verm);border-radius:10px;padding:12px 14px;box-shadow:0 6px 20px #0004;cursor:pointer}
   .oculto{display:none!important}
@@ -207,7 +221,10 @@ if (typeof supabase === 'undefined') {
   document.getElementById('app').innerHTML = '<div class="card erro">Não consegui carregar o sistema. Verifique a internet e atualize a página.</div>';
   throw new Error('biblioteca supabase não carregou');
 }
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { db: { schema: 'integrador' } });
+/* storageKey própria: o Integrador e o site de POS ficam no mesmo domínio e usam o mesmo projeto Supabase;
+   sem isso, os dois guardam a sessão de login na mesma "gaveta" do navegador e um login vaza pro outro
+   (ex.: o usuário que usa os dois sites "loga sozinho" no outro e dá erro de permissão/chave estrangeira lá). */
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { db: { schema: 'integrador' }, auth: { storageKey: 'sb-integrador-auth' } });
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
@@ -216,6 +233,14 @@ const pData = iso => { const [y, m, d] = iso.split('-').map(Number); return new 
 const fData = iso => { const d = pData(iso); return `${DIAS[d.getDay()]} ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`; };
 const fHora = ts => new Date(ts).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
 const somaDias = (iso, n) => { const d = pData(iso); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+const minDe = t => { if (!t) return null; const [h, m] = String(t).slice(0, 5).split(':').map(Number); return h * 60 + m; };
+function horasTrabalhadas(x) {
+  const e = minDe(x.horario_entrada), si = minDe(x.saida_intervalo), r = minDe(x.retorno), s = minDe(x.saida);
+  if (e == null || s == null) return '';
+  let tot = (s - e) - ((si != null && r != null) ? (r - si) : 0);
+  if (tot < 0) tot += 24 * 60;
+  return `${String(Math.floor(tot / 60)).padStart(2, '0')}:${String(tot % 60).padStart(2, '0')}`;
+}
 
 let novasMural = 0, me = null, aba = 'escala', canal = null, novas = 0, somLigado = false, filtro = 'pendentes';
 const ehFiscal = () => me && (me.perfil === 'fiscal' || me.perfil === 'admin');           // edita PDV, redefine senha
@@ -328,10 +353,11 @@ const ICO = {
   cadastro: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.8-2 2.2-3 3.5-3s2.7 1 3.5 3M15 9h3M15 13h3"/>',
   liberacoes: '<rect x="1" y="7" width="22" height="10" rx="5"/><circle cx="16" cy="12" r="3"/>',
   importar: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+  contatos: '<path d="M22 16.92v3a2 2 0 01-2.18 2 19.8 19.8 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.8 19.8 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.12.9.33 1.78.63 2.63a2 2 0 01-.45 2.11L8.1 9.6a16 16 0 006 6l1.14-1.14a2 2 0 012.11-.45c.85.3 1.73.51 2.63.63A2 2 0 0122 16.92z"/>',
   mais: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
 };
 const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
-const NOMES = { mural: 'Mural', links: 'Links', cadastro: 'Meu cadastro', resumo: 'Resumo por operador', liberacoes: 'Liberações', painel: 'Painel ao vivo', dia: 'Escala do dia', geral: 'Escala geral', colab: 'Colaboradores', importar: 'Importar escala', escala: 'Minha escala', avisar: 'Enviar aviso', meus: 'Meus avisos' };
+const NOMES = { mural: 'Mural', links: 'Links', cadastro: 'Meu cadastro', resumo: 'Resumo por operador', liberacoes: 'Liberações', painel: 'Painel ao vivo', dia: 'Escala do dia', geral: 'Escala geral', colab: 'Colaboradores', importar: 'Importar escala', escala: 'Minha escala', avisar: 'Enviar aviso', meus: 'Meus avisos', contatos: 'Contatos de emergência' };
 const CURTO = { mural: 'Mural', links: 'Links', cadastro: 'Cadastro', painel: 'Painel', dia: 'Dia', geral: 'Geral', avisar: 'Avisar', escala: 'Minha escala', meus: 'Meus avisos' };
 let maisAberto = false;
 
@@ -364,6 +390,7 @@ const MODULOS = [
   ['geral', 'Escala geral', 'Quadro do mês com todos'],
   ['colab', 'Colaboradores', 'Lista de colaboradores (fiscal redefine senha)'],
   ['resumo', 'Resumo por operador', 'Avisos de cada operador no mês: atestados, atrasos, faltas'],
+  ['contatos', 'Contatos de emergência', 'Contato, parentesco, armário e observações de cada colaborador (dados sensíveis)'],
   ['mural', 'Mural de avisos', 'Comunicados do líder para a equipe (só o líder publica)'],
   ['links', 'Links', 'Atalhos da empresa, como holerite (só o líder cadastra)'],
   ['cadastro', 'Meu cadastro', 'Cada um preenche nome completo, endereço, celular e código do PDV']];
@@ -377,8 +404,8 @@ async function carregarLib() {
 }
 // o lider (admin) sempre ve tudo; se a lista nao carregar, sobra so o "avisar" (fase 1)
 const liberado = k => me.perfil === 'admin' || (libOk ? !!(lib[k] && lib[k][me.perfil] && lib[k][me.perfil].liberado) : k === 'avisar');
-const baseAbas = () => me.perfil === 'admin' ? ['mural', 'painel', 'dia', 'geral', 'colab', 'resumo', 'importar', 'liberacoes', 'escala', 'avisar', 'meus', 'links', 'cadastro']
-  : veTudo() ? ['mural', 'painel', 'dia', 'geral', 'colab', 'resumo', 'escala', 'avisar', 'meus', 'links', 'cadastro'] : ehRH() ? ['mural', 'painel', 'escala', 'avisar', 'meus', 'links', 'cadastro'] : ['mural', 'escala', 'avisar', 'meus', 'links', 'cadastro'];
+const baseAbas = () => me.perfil === 'admin' ? ['mural', 'painel', 'dia', 'geral', 'colab', 'resumo', 'contatos', 'importar', 'liberacoes', 'escala', 'avisar', 'meus', 'links', 'cadastro']
+  : veTudo() ? ['mural', 'painel', 'dia', 'geral', 'colab', 'resumo', 'contatos', 'escala', 'avisar', 'meus', 'links', 'cadastro'] : ehRH() ? ['mural', 'painel', 'escala', 'avisar', 'meus', 'links', 'cadastro'] : ['mural', 'escala', 'avisar', 'meus', 'links', 'cadastro'];
 const abasLiberadas = () => baseAbas().filter(liberado);
 async function atualizarLib() {
   if (!me) return;
@@ -395,7 +422,8 @@ function ligarLiberacoes() {
     .on('postgres_changes', { event: '*', schema: 'integrador', table: 'caixa_mapa' }, () => { if (aba === 'dia') recarregarDia(); })
     .on('postgres_changes', { event: '*', schema: 'integrador', table: 'dia_info' }, () => { if (aba === 'dia') recarregarDia(); })
     .on('postgres_changes', { event: '*', schema: 'integrador', table: 'gavetao' }, () => { if (aba === 'dia') recarregarDia(); })
-    .on('postgres_changes', { event: '*', schema: 'integrador', table: 'mural' }, () => { if (aba === 'mural') vMural(); else contarMural(); }).subscribe();
+    .on('postgres_changes', { event: '*', schema: 'integrador', table: 'mural' }, () => { if (aba === 'mural') vMural(); else contarMural(); })
+    .on('postgres_changes', { event: '*', schema: 'integrador', table: 'contatos_emergencia' }, () => { if (aba === 'contatos') vContatos(); }).subscribe();
 }
 window.addEventListener('focus', () => { if (me && aba !== 'liberacoes') atualizarLib(); });
 
@@ -436,11 +464,11 @@ function abrir() {
   const ab = abasLiberadas();
   if (!ab.length) return ($('#app').innerHTML = '<div class="card">Nenhum módulo liberado para o seu perfil ainda. Aguarde a liberação do líder.</div>');
   if (!ab.includes(aba)) { aba = ab[0]; desenharTabs(); }
-  ({ mural: vMural, links: vLinks, cadastro: vCadastro, resumo: vResumo, liberacoes: vLiberacoes, painel: vPainel, dia: vDia, geral: vGeral, colab: vColab, importar: vImportar, escala: vMinhaEscala, avisar: vAvisar, meus: vMeus }[aba])();
+  ({ mural: vMural, links: vLinks, cadastro: vCadastro, resumo: vResumo, contatos: vContatos, liberacoes: vLiberacoes, painel: vPainel, dia: vDia, geral: vGeral, colab: vColab, importar: vImportar, escala: vMinhaEscala, avisar: vAvisar, meus: vMeus }[aba])();
 }
 
 /* ---------- dados compartilhados ---------- */
-const SETORES_PADRAO = ['Frente de Caixa', 'Fiscais', 'Portaria'];
+const SETORES_PADRAO = ['Frente de Caixa', 'Fiscais', 'Estacionamento', 'Portaria'];
 const TURNOS = { abertura: 'Abertura', intermediario: 'Intermediário', fechamento: 'Fechamento' };
 const toMin = t => { const [h, m] = String(t).split(':'); return (+h) * 60 + (+m); };
 // entrada antes das 09:00 = abertura; ate 11:29 = intermediario; depois = fechamento
@@ -450,7 +478,7 @@ let colabs = [], escalas = [], escalaIds = [];
 async function carregarBase() {          // colaboradores + escalas PUBLICADAS (rascunhos nao entram nas telas)
   const [c, e] = await Promise.all([
     sb.from('colaboradores').select('id,chapa,nome,cargo,setor,subsetor,perfil,ativo,trocar_senha').order('nome'),
-    sb.from('escalas').select('id,titulo,periodo_inicio,periodo_fim').eq('status', 'publicada').order('periodo_inicio')]);
+    sb.from('escalas').select('id,titulo,periodo_inicio,periodo_fim,setor').eq('status', 'publicada').order('periodo_inicio')]);
   const err = c.error || e.error;
   if (err) throw new Error(err.message);
   colabs = c.data; escalas = e.data; escalaIds = e.data.map(x => x.id);
@@ -819,11 +847,11 @@ async function vImportar() {
 }
 
 async function listaEscalas() {
-  const { data, error } = await sb.from('escalas').select('id,titulo,periodo_inicio,periodo_fim,status,origem').order('periodo_inicio', { ascending: false });
+  const { data, error } = await sb.from('escalas').select('id,titulo,periodo_inicio,periodo_fim,status,origem,setor').order('periodo_inicio', { ascending: false });
   if (error) return ($('#imp-lista').innerHTML = `<div class="erro">${esc(error.message)}</div>`);
   listaEsc = data;
   $('#imp-lista').innerHTML = data.length ? data.map(e => `<div class="card linha" style="justify-content:space-between;margin-bottom:8px">
-      <div><b>${esc(e.titulo || 'Escala')}</b><br><span class="mut">${fDataBR(e.periodo_inicio)} a ${fDataBR(e.periodo_fim)}${e.origem ? ' · ' + esc(e.origem) : ''}</span></div>
+      <div><b>${esc(e.titulo || 'Escala')}</b> <span class="tag t-outro">${esc(e.setor || 'Geral')}</span><br><span class="mut">${fDataBR(e.periodo_inicio)} a ${fDataBR(e.periodo_fim)}${e.origem ? ' · ' + esc(e.origem) : ''}</span></div>
       <div class="linha"><span class="tag ${e.status === 'publicada' ? 't-resolvida' : 't-outro'}">${e.status === 'publicada' ? 'Publicada' : 'Rascunho'}</span>
       <button class="btn sec peq" data-pub="${e.id}">${e.status === 'publicada' ? 'Despublicar' : 'Publicar'}</button>
       <button class="btn sec peq" data-del="${e.id}">Excluir</button></div></div>`).join('')
@@ -840,8 +868,8 @@ async function listaEscalas() {
   document.querySelectorAll('[data-pub]').forEach(b => b.onclick = async () => {
     const e = listaEsc.find(x => x.id === b.dataset.pub), novo = e.status === 'publicada' ? 'rascunho' : 'publicada';
     if (novo === 'publicada') {
-      const sob = listaEsc.find(x => x.id !== e.id && x.status === 'publicada' && x.periodo_inicio <= e.periodo_fim && x.periodo_fim >= e.periodo_inicio);
-      if (sob) return ($('#imp-msg').innerHTML = `<div class="erro">O período coincide com a escala publicada "${esc(sob.titulo || '')}". Despublique-a antes.</div>`);
+      const sob = listaEsc.find(x => x.id !== e.id && x.status === 'publicada' && x.setor === e.setor && x.periodo_inicio <= e.periodo_fim && x.periodo_fim >= e.periodo_inicio);
+      if (sob) return ($('#imp-msg').innerHTML = `<div class="erro">O período coincide com a escala publicada "${esc(sob.titulo || '')}" (mesmo setor: ${esc(e.setor || 'Geral')}). Despublique-a antes.</div>`);
     } else if (!confirm('Despublicar? Os colaboradores deixam de ver esta escala.')) return;
     b.disabled = true;
     const { data: d, error: er } = await sb.from('escalas').update({ status: novo }).eq('id', e.id).select('id');
@@ -860,10 +888,15 @@ async function prevImport() {
   const novos = pessoas.filter(p => !conhecidos.has(p.chapa));
   const naoVieram = colabs.filter(c => c.ativo && !pessoas.some(p => p.chapa === c.chapa) && c.perfil !== 'admin');
   const trocaNome = pessoas.filter(p => conhecidos.has(p.chapa) && conhecidos.get(p.chapa).nome !== p.nome);
-  const { data: ex } = await sb.from('escalas').select('id,titulo,status').eq('periodo_inicio', r.inicio);
-  const existe = ex && ex[0];
-  const titulo = `Escala ${fDataBR(r.inicio).slice(0, 5)} a ${fDataBR(r.fim)}`;
   const setores = [...new Set([...SETORES_PADRAO, ...colabs.map(setorDe)])];
+  if (imp.setor === undefined) {                 // sugestão: setor mais comum entre quem está no PDF
+    const contagem = {};
+    pessoas.forEach(p => { const s = conhecidos.has(p.chapa) ? setorDe(conhecidos.get(p.chapa)) : setorDoCargo(p.cargo); contagem[s] = (contagem[s] || 0) + 1; });
+    imp.setor = Object.entries(contagem).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+  }
+  const { data: ex } = await sb.from('escalas').select('id,titulo,status').eq('periodo_inicio', r.inicio).eq('setor', imp.setor || '');
+  const existe = ex && ex[0];
+  const titulo = `Escala${imp.setor ? ' ' + imp.setor : ''} ${fDataBR(r.inicio).slice(0, 5)} a ${fDataBR(r.fim)}`;
   const graves = r.avisos.length;
   $('#imp-prev').innerHTML = `<div class="card" style="margin-top:12px">
     <h3 style="margin-top:0">Confira antes de importar</h3>
@@ -875,12 +908,15 @@ async function prevImport() {
         <select data-nv="${i}" aria-label="Setor de ${esc(p.nome)}">${setores.map(s => `<option ${s === setorDoCargo(p.cargo) ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>`).join('')}` : '<p class="mut">Nenhum colaborador novo: todos já estão cadastrados.</p>'}
     ${naoVieram.length ? `<h4>${naoVieram.length} cadastrado(s) que não estão neste PDF</h4><p class="mut">${naoVieram.map(c => esc(c.nome)).join(' · ')}<br>Se saíram da loja, desative o acesso em Colaboradores › Editar.</p>` : ''}
     ${trocaNome.length ? `<p class="mut">${trocaNome.length} nome(s) no PDF diferem do cadastro. O cadastro (que você pode editar) é mantido.</p>` : ''}
-    <label for="i-tit">Título</label><input id="i-tit" value="${esc(existe ? existe.titulo || titulo : titulo)}" maxlength="80">
+    <label for="i-setor">Setor desta escala</label><select id="i-setor"><option value="" ${!imp.setor ? 'selected' : ''}>Geral (todos os setores)</option>${setores.map(s => `<option ${s === imp.setor ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+    <p class="mut" style="margin:4px 0 0">Permite ter uma escala publicada por setor no mesmo período (ex.: Frente de Caixa, Fiscais, Estacionamento).</p>
+    <label for="i-tit" style="margin-top:12px">Título</label><input id="i-tit" value="${esc(existe ? existe.titulo || titulo : titulo)}" maxlength="80">
     <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:12px"><input id="i-pub" type="checkbox" style="width:auto" checked> Publicar agora (os colaboradores já veem a escala)</label>
     ${existe ? `<div class="aviso" style="margin-top:12px">Já existe a escala <b>${esc(existe.titulo || '')}</b> começando em ${fDataBR(r.inicio)}.
       <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:6px"><input id="i-sub" type="checkbox" style="width:auto"> Substituir (horários são atualizados; PDVs e observações são mantidos)</label></div>` : ''}
     <div id="i-msg"></div>
     <div class="linha" style="margin-top:14px"><button class="btn" id="i-ok" ${graves ? 'disabled' : ''}>Importar escala</button></div></div>`;
+  $('#i-setor').onchange = e => { imp.setor = e.target.value; prevImport(); };
   $('#i-ok').onclick = async () => {
     const sub = $('#i-sub') ? $('#i-sub').checked : false;
     if (existe && !sub) return ($('#i-msg').innerHTML = '<div class="erro">Marque "Substituir" para atualizar a escala existente.</div>');
@@ -888,7 +924,7 @@ async function prevImport() {
     const payload = pessoas.map((p, i) => ({ chapa: p.chapa, nome: p.nome, cargo: p.cargo, setor: setorNovo[p.chapa] || setorDoCargo(p.cargo), dias: dias[i] }));
     $('#i-ok').disabled = true; $('#i-msg').innerHTML = '<p class="mut">Importando…</p>';
     const { data, error } = await sb.rpc('importar_escala', { p_inicio: r.inicio, p_fim: r.fim, p_titulo: $('#i-tit').value.trim(),
-      p_origem: imp.nome, p_status: $('#i-pub').checked ? 'publicada' : 'rascunho', p_substituir: sub, p_pessoas: payload });
+      p_origem: imp.nome, p_status: $('#i-pub').checked ? 'publicada' : 'rascunho', p_substituir: sub, p_pessoas: payload, p_setor: imp.setor || '' });
     if (error) { $('#i-ok').disabled = false; return ($('#i-msg').innerHTML = `<div class="erro">${esc(error.message)}</div>`); }
     const pub = $('#i-pub').checked;
     imp = null; $('#pdf').value = ''; $('#imp-st').textContent = ''; $('#imp-prev').innerHTML = '';
@@ -1132,12 +1168,85 @@ function formLink(l) {
   });
 }
 
+/* ---------- contatos de emergência ---------- */
+const PARENTESCOS = ['Cônjuge', 'Pai', 'Mãe', 'Filho(a)', 'Irmão(ã)', 'Avô/Avó', 'Amigo(a)', 'Outro'];
+let cteBusca = '', cteDados = [];
+async function vContatos() {
+  $('#app').innerHTML = '<p class="mut">Carregando…</p>';
+  try { await carregarBase(); } catch (e) { return erroTela(e.message); }
+  const edita = ehFiscal();
+  const { data, error } = await sb.from('contatos_emergencia').select('*');
+  if (error) return erroTela(error.message);
+  cteDados = data;
+  $('#app').innerHTML = `<div class="linha" style="margin-bottom:8px"><h2 class="grow" style="margin:0">Contatos de emergência</h2>${edita ? '<button class="btn" id="ce-novo">＋ Novo contato</button>' : ''}</div>
+    <p class="mut">Contato a avisar em caso de emergência, grau de parentesco e número do armário de cada colaborador. Dado sensível: visível só para quem tem este módulo liberado.</p>
+    <div class="linha noprint" style="margin-bottom:10px"><input id="ce-busca" class="grow" placeholder="Buscar por colaborador, contato ou armário" value="${esc(cteBusca)}" style="min-width:200px" autocomplete="off"></div>
+    <div id="ce-lista"></div>`;
+  $('#ce-busca').oninput = e => { cteBusca = e.target.value; listaContatos(); };
+  if (edita) $('#ce-novo').onclick = () => formContato(null);
+  listaContatos();
+}
+function listaContatos() {
+  const edita = ehFiscal(), por = Object.fromEntries(colabs.map(c => [c.id, c]));
+  const q = cteBusca.trim().toLowerCase();
+  const lista = cteDados.map(x => ({ ...x, c: por[x.colaborador_id] })).filter(x => x.c)
+    .filter(x => !q || x.c.nome.toLowerCase().includes(q) || x.nome_contato.toLowerCase().includes(q) || (x.numero_armario || '').toLowerCase().includes(q))
+    .sort((a, b) => a.c.nome.localeCompare(b.c.nome) || a.nome_contato.localeCompare(b.nome_contato));
+  $('#ce-lista').innerHTML = `<p class="mut">${lista.length} contato(s)</p>
+    ${lista.length ? `<div class="card" style="padding:0;overflow:auto"><table class="cards">
+    <thead><tr><th>Colaborador</th><th>Contato</th><th>Telefone</th><th>Parentesco</th><th>Armário</th><th>Observação</th>${edita ? '<th></th>' : ''}</tr></thead>
+    <tbody>${lista.map(x => `<tr><td class="c-nome" data-l="">${esc(x.c.nome)}<div class="mut" style="font-weight:400">${esc(setorDe(x.c))}</div></td>
+      <td data-l="Contato">${esc(x.nome_contato)}</td>
+      <td data-l="Telefone"><a href="tel:${esc(x.telefone_contato.replace(/\D/g, ''))}">${esc(x.telefone_contato)}</a></td>
+      <td data-l="Parentesco">${esc(x.parentesco || '–')}</td>
+      <td data-l="Armário">${esc(x.numero_armario || '–')}</td>
+      <td data-l="Observação" class="mut">${esc(x.observacao || '–')}</td>
+      ${edita ? `<td data-l=""><button class="btn sec peq" data-ce="${x.id}">Editar</button> <button class="btn sec peq" data-cx="${x.id}">Excluir</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`
+      : '<div class="card mut">Nenhum contato cadastrado ainda.</div>'}`;
+  if (!edita) return;
+  document.querySelectorAll('[data-ce]').forEach(b => b.onclick = () => formContato(cteDados.find(x => x.id === b.dataset.ce)));
+  document.querySelectorAll('[data-cx]').forEach(b => b.onclick = async () => {
+    const x = cteDados.find(y => y.id === b.dataset.cx), c = colabs.find(y => y.id === x.colaborador_id);
+    if (!confirm(`Excluir o contato de emergência "${x.nome_contato}" de ${c ? c.nome : '?'}?`)) return;
+    const { error: er } = await sb.from('contatos_emergencia').delete().eq('id', x.id);
+    if (er) return ($('#ce-lista').insertAdjacentHTML('afterbegin', `<div class="erro">${esc(er.message)}</div>`));
+    vContatos();
+  });
+}
+function formContato(x) {
+  const ativos = colabs.filter(c => c.ativo).sort((a, b) => a.nome.localeCompare(b.nome));
+  const dlg = dialogo(`<h3>${x ? 'Editar contato de emergência' : 'Novo contato de emergência'}</h3>
+    <label for="ce-col">Colaborador</label><select id="ce-col" required><option value="">Escolha…</option>${ativos.map(c => `<option value="${c.id}" ${x && x.colaborador_id === c.id ? 'selected' : ''}>${esc(c.nome)} — ${esc(setorDe(c))}</option>`).join('')}</select>
+    <label for="ce-nome">Nome do contato</label><input id="ce-nome" maxlength="80" required value="${esc(x ? x.nome_contato : '')}">
+    <label for="ce-tel">Número do contato</label><input id="ce-tel" type="tel" inputmode="tel" maxlength="20" required placeholder="(19) 90000-0000" value="${esc(x ? x.telefone_contato : '')}">
+    <label for="ce-par">Grau de parentesco</label><input id="ce-par" list="l-par" maxlength="40" value="${esc(x ? x.parentesco || '' : '')}">
+    <datalist id="l-par">${PARENTESCOS.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
+    <label for="ce-arm">Número do armário</label><input id="ce-arm" maxlength="20" value="${esc(x ? x.numero_armario || '' : '')}">
+    <label for="ce-obs">Observação</label><textarea id="ce-obs" rows="2" maxlength="500">${esc(x ? x.observacao || '' : '')}</textarea>`, async d => {
+    const row = { colaborador_id: $('#ce-col').value, nome_contato: $('#ce-nome').value.trim(), telefone_contato: $('#ce-tel').value.trim(),
+      parentesco: $('#ce-par').value.trim() || null, numero_armario: $('#ce-arm').value.trim() || null, observacao: $('#ce-obs').value.trim() || null,
+      atualizado_em: new Date().toISOString() };
+    if (!row.colaborador_id) return 'Escolha o colaborador.';
+    if (!row.nome_contato) return 'Informe o nome do contato.';
+    if (!row.telefone_contato) return 'Informe o número do contato.';
+    if (!x) row.criado_por = me.id;
+    const r = x ? await sb.from('contatos_emergencia').update(row).eq('id', x.id).select('id') : await sb.from('contatos_emergencia').insert(row).select('id');
+    if (r.error || !r.data || !r.data.length) return r.error ? r.error.message : 'Não foi possível salvar.';
+    d.close(); vContatos();
+  });
+}
+
 /* ============ ESCALA DO DIA: escala + presença (veio/faltou) + mapa de caixas + gavetão + informações ============ */
-let ctSetor = 'todos', ct = { itens: [], pres: {}, avisos: {}, mapa: [], info: null, gav: [] }, ctTimer = null;
+let ctSetor = 'todos', ctFiltro = null, ct = { itens: [], pres: {}, avisos: {}, mapa: [], info: null, gav: [] }, ctTimer = null;
 const CAIXAS = ['16', '15', '14', '13', '12', '11', '10', '9', '8', '7', '6', '5', '4', '3', '2', '1', 'Self'];
 const horaOk = s => /^([01]?\d|2[0-3]):[0-5]\d$/.test(s), horaFmt = s => { const [a, b] = s.split(':'); return a.padStart(2, '0') + ':' + b; };
 const autoHora = e => { const d = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; };
-const escalaDoDia = d => escalas.find(e => d >= e.periodo_inicio && d <= e.periodo_fim);
+const escalaDoDia = (d, colId) => {           // pode haver mais de uma escala publicada no mesmo período (setores diferentes)
+  const cand = escalas.filter(e => d >= e.periodo_inicio && d <= e.periodo_fim);
+  if (cand.length <= 1) return cand[0];
+  const c = colId && colabs.find(x => x.id === colId), s = c ? setorDe(c) : null;
+  return cand.find(e => e.setor === s) || cand.find(e => !e.setor) || cand[0];
+};
 const reais = v => v == null ? '' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 function nomeCurto(c) {              // "Elisabeth"; se houver duas com o mesmo primeiro nome: "Maria F."
   const t = c.nome.trim().split(/\s+/), bonito = s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
@@ -1154,6 +1263,7 @@ async function buscaDia() {
   return er ? { erro: er.message } : { pres: Object.fromEntries((pr.data || []).map(x => [x.colaborador_id, x])), mapa: mp.data || [], info: inf.data || null, gav: gv.data || [] };
 }
 async function vDia() {
+  ctFiltro = null;
   $('#app').innerHTML = '<p class="mut">Carregando…</p>';
   try { await carregarBase(); } catch (e) { return erroTela(e.message); }
   if (!diaManual && escalas.length) {          // hoje fora da escala publicada: abre no dia mais proximo
@@ -1183,11 +1293,23 @@ function desenharDia() {
   if (ctSetor !== 'todos' && !grupos.some(g => g.setor === ctSetor)) ctSetor = 'todos';
   const trab = itens.filter(x => x.tipo === 'trabalho'), st = x => (pres[x.colaborador_id] || {}).status;
   const veio = trab.filter(x => st(x) === 'presente').length, falt = trab.filter(x => st(x) === 'faltou').length;
-  const kpi = [['Escalados', trab.length], ['Vieram', veio], ['Faltaram', falt], ['Falta marcar', trab.length - veio - falt], ['Folga', itens.filter(x => x.tipo === 'folga').length], ['Afastados', itens.filter(x => x.tipo === 'afastado').length]];
+  const kpi = [['Escalados', trab.length, ''], ['Vieram', veio, 'veio'], ['Faltaram', falt, 'faltou'], ['Falta marcar', trab.length - veio - falt, 'falta_marcar'], ['Folga', itens.filter(x => x.tipo === 'folga').length, 'folga'], ['Afastados', itens.filter(x => x.tipo === 'afastado').length, 'afastado']];
+  /* filtro ativo (clicando nos cards/chips acima): mostra só quem se encaixa; os contadores em si continuam mostrando o total */
+  const passaFiltro = x => {
+    if (!ctFiltro) return true;
+    if (ctFiltro === 'veio') return x.tipo === 'trabalho' && st(x) === 'presente';
+    if (ctFiltro === 'faltou') return x.tipo === 'trabalho' && st(x) === 'faltou';
+    if (ctFiltro === 'falta_marcar') return x.tipo === 'trabalho' && !st(x);
+    if (ctFiltro === 'folga') return x.tipo === 'folga';
+    if (ctFiltro === 'afastado') return x.tipo === 'afastado';
+    if (ctFiltro === 'abertura' || ctFiltro === 'intermediario' || ctFiltro === 'fechamento') return x.tipo === 'trabalho' && turnoDe(x.horario_entrada) === ctFiltro;
+    return true;
+  };
   const cxDe = x => { const l = [...new Set(mapa.filter(m => m.colaborador_id === x.colaborador_id).sort((a, b) => a.ordem - b.ordem).map(m => m.caixa))]; return l.length ? l.join(' · ') : (x.pdv || ''); };
   let mostraCargo = true;
   const linha = x => `<tr class="${st(x) === 'faltou' ? 'faltou' : ''}"><td class="c-nome" data-l="" title="${esc(x.c.cargo)}">${esc(x.c.nome)}${mostraCargo ? `<div class="mut" style="font-weight:400">${esc(x.c.cargo)}</div>` : ''}${(avisos[x.colaborador_id] || []).length ? `<div>${avisos[x.colaborador_id].map(tp => `<span class="tag t-${tp}">${esc(TIPOS[tp])}</span>`).join(' ')}</div>` : ''}</td>
-      <td class="c-hora" data-l=""><b>${hhmm(x.horario_entrada)}</b><div><span class="tag tu-${turnoDe(x.horario_entrada)}">${TURNOS[turnoDe(x.horario_entrada)]}</span></div></td>
+      <td class="c-hora" data-l=""><b>${hhmm(x.horario_entrada)}</b></td>
+      <td data-l="Turno"><span class="tag tu-${turnoDe(x.horario_entrada)}">${TURNOS[turnoDe(x.horario_entrada)]}</span></td>
       <td class="i2" data-l="Intervalo">${hhmm(x.saida_intervalo)}–${hhmm(x.retorno)}</td><td class="i2" data-l="Saída">${hhmm(x.saida)}</td>
       <td data-l="CX">${cxDe(x) ? `<span class="pdv">${esc(cxDe(x))}</span>` : '–'}</td>
       <td data-l="">${edita ? `<span class="st"><button data-pr="${x.colaborador_id}" data-st="presente" class="${st(x) === 'presente' ? 'on-ok' : ''}">Veio</button><button data-pr="${x.colaborador_id}" data-st="faltou" class="${st(x) === 'faltou' ? 'on-no' : ''}">Faltou</button></span>`
@@ -1210,15 +1332,18 @@ function desenharDia() {
       return edita ? `<button class="nm" data-ed="${x.id}" title="Alterar o dia">${rot}</button>` : `<span class="nm">${rot}</span>`;
     }).join('');
     const tabela = s => {
-      const l = s.itens.filter(x => x.tipo === 'trabalho').sort((a, b) => (a.horario_entrada + a.c.nome).localeCompare(b.horario_entrada + b.c.nome)), pend = l.filter(x => !st(x));
-      return `${temSub ? `<h4 class="sub">${esc(s.sub || 'Sem subsetor')}</h4>` : ''}${l.length ? `<div class="card" style="padding:0;overflow:auto"><table class="cards tdia"><thead><tr><th>Nome</th><th>Entrada</th><th>Intervalo</th><th>Saída</th><th>CX</th><th>Situação</th>${edita ? '<th></th>' : ''}</tr></thead><tbody>${l.map(linha).join('')}</tbody></table></div>
-        ${edita && pend.length ? `<p class="noprint" style="margin:8px 0"><button class="btn sec peq" data-todos="${esc(g.setor)}|${esc(s.sub || '')}">Todos vieram (${pend.length} sem marcação)</button></p>` : ''}` : ''}`;
+      const todosL = s.itens.filter(x => x.tipo === 'trabalho').sort((a, b) => (a.horario_entrada + a.c.nome).localeCompare(b.horario_entrada + b.c.nome)), pend = todosL.filter(x => !st(x));
+      const l = todosL.filter(passaFiltro);
+      return `${temSub ? `<h4 class="sub">${esc(s.sub || 'Sem subsetor')}</h4>` : ''}${l.length ? `<div class="card" style="padding:0;overflow:auto"><table class="cards tdia"><thead><tr><th>Nome</th><th>Entrada</th><th>Turno</th><th>Intervalo</th><th>Saída</th><th>CX</th><th>Situação</th>${edita ? '<th></th>' : ''}</tr></thead><tbody>${l.map(linha).join('')}</tbody></table></div>
+        ${edita && pend.length ? `<p class="noprint" style="margin:8px 0"><button class="btn sec peq" data-todos="${esc(g.setor)}|${esc(s.sub || '')}">Todos vieram (${pend.length} sem marcação)</button></p>` : ''}` : (todosL.length ? '<p class="mut" style="margin:6px 0">Ninguém neste filtro.</p>' : '')}`;
     };
+    const mostraFolga = !ctFiltro || ctFiltro === 'folga', mostraAfa = !ctFiltro || ctFiltro === 'afastado';
     const corpo = `${g.subs.map(tabela).join('')}
-      ${fol.length ? `<p class="mut" style="margin:8px 0 2px"><b>Folga (${fol.length}):</b></p><div>${nomes(fol)}</div>` : ''}
-      ${afa.length ? `<p class="mut" style="margin:8px 0 2px"><b>Férias / afastamento (${afa.length}):</b></p><div>${nomes(afa)}</div>` : ''}`;
-    return `<section class="setor"><div class="setor-h"><h3>${esc(g.setor)}</h3><div class="resumo"><span><b>${t.length}</b> escalados</span><span>Vieram <b>${t.filter(x => st(x) === 'presente').length}</b></span><span>Faltaram <b>${t.filter(x => st(x) === 'faltou').length}</b></span>
-      <span>Abertura <b>${n('abertura')}</b></span><span>Intermediário <b>${n('intermediario')}</b></span><span>Fechamento <b>${n('fechamento')}</b></span><span>Folga <b>${fol.length}</b></span>${afa.length ? `<span>Afastado <b>${afa.length}</b></span>` : ''}</div></div>
+      ${mostraFolga && fol.length ? `<p class="mut" style="margin:8px 0 2px"><b>Folga (${fol.length}):</b></p><div>${nomes(fol)}</div>` : ''}
+      ${mostraAfa && afa.length ? `<p class="mut" style="margin:8px 0 2px"><b>Férias / afastamento (${afa.length}):</b></p><div>${nomes(afa)}</div>` : ''}`;
+    const chip = (filtro, rot, v) => `<span class="chipflt${ctFiltro === filtro ? ' on' : ''}" data-filtro="${filtro}">${rot} <b>${v}</b></span>`;
+    return `<section class="setor"><div class="setor-h"><h3>${esc(g.setor)}</h3><div class="resumo">${chip('', 'Escalados', t.length)}${chip('veio', 'Vieram', t.filter(x => st(x) === 'presente').length)}${chip('faltou', 'Faltaram', t.filter(x => st(x) === 'faltou').length)}
+      ${chip('abertura', 'Abertura', n('abertura'))}${chip('intermediario', 'Intermediário', n('intermediario'))}${chip('fechamento', 'Fechamento', n('fechamento'))}${chip('folga', 'Folga', fol.length)}${afa.length ? chip('afastado', 'Afastado', afa.length) : ''}</div></div>
       ${comMapa ? `<div class="duo"><div>${corpo}</div>${mapaHtml()}</div>` : corpo}</section>`;
   };
   const mostra = grupos.filter(g => ctSetor === 'todos' || g.setor === ctSetor), gFrente = mostra.find(g => /frente|caixa/i.test(g.setor));
@@ -1232,7 +1357,7 @@ function desenharDia() {
   $('#app').innerHTML = `<div class="linha noprint barra-dia" style="margin-bottom:10px"><button class="btn sec peq" id="ant">◀</button><input type="date" id="dsel" value="${diaSel}" style="width:auto"><button class="btn sec peq" id="prox">▶</button>
       <button class="btn sec peq" id="hj">Hoje</button><span class="grow"></span>${edita ? '<button class="btn peq" id="inc">＋ Incluir pessoa</button>' : ''}<button class="btn sec peq" id="imp">Imprimir</button></div>
     <h2>Escala de ${esc(fData(diaSel))}/${pData(diaSel).getFullYear()} · Loja 313 - Paulistão 14 - Indaiatuba</h2>
-    ${itens.length ? `<div class="linha kpis" style="margin-bottom:10px">${kpi.map(([t, v]) => `<div class="kpi"><b>${v}</b>${t}</div>`).join('')}</div>
+    ${itens.length ? `<div class="linha kpis noprint" style="margin-bottom:10px">${kpi.map(([t, v, f]) => `<div class="kpi${(f ? ctFiltro === f : !ctFiltro) ? ' on' : ''}" data-filtro="${f}" role="button" tabindex="0"><b>${v}</b>${t}</div>`).join('')}</div>
       <div class="chips noprint" id="chips" style="margin-bottom:6px">${chipsHtml([['todos', 'Todos os setores'], ...grupos.map(g => [g.setor, g.setor])], ctSetor)}</div>
       ${mostra.map(g => bloco(g, g === gFrente)).join('')}${gFrente || ctSetor !== 'todos' || !mostra.length ? '' : `<section class="setor">${mapaHtml()}</section>`}
       <div class="grid2" style="margin-top:12px">${gavHtml}${infoHtml}</div>`
@@ -1242,6 +1367,9 @@ function desenharDia() {
   $('#ant').onclick = () => ir(somaDias(diaSel, -1)); $('#prox').onclick = () => ir(somaDias(diaSel, 1));
   $('#hj').onclick = () => ir(hoje()); $('#dsel').onchange = e => e.target.value && ir(e.target.value); $('#imp').onclick = () => window.print();
   const ch = $('#chips'); if (ch) ch.querySelectorAll('.chip').forEach(b => b.onclick = () => { ctSetor = b.dataset.s; desenharDia(); });
+  document.querySelectorAll('[data-filtro]').forEach(b => b.onclick = () => {
+    const f = b.dataset.filtro; ctFiltro = f ? (ctFiltro === f ? null : f) : null; desenharDia();
+  });
   if (!edita) return;
   const erro = m => ($('#msg').innerHTML = `<div class="erro">${esc(m)}</div>`);
   const marcar = async (ids, status) => {
@@ -1333,7 +1461,7 @@ function formDia(d) {
     const existente = d || ct.itens.find(x => x.colaborador_id === colId);
     let r;
     if (existente) r = await sb.from('escala_dias').update(row).eq('id', existente.id).select('id');
-    else { const e = escalaDoDia(diaSel); if (!e) return 'Este dia não está dentro de nenhuma escala publicada.'; r = await sb.from('escala_dias').insert({ ...row, escala_id: e.id, colaborador_id: colId, data: diaSel }).select('id'); }
+    else { const e = escalaDoDia(diaSel, colId); if (!e) return 'Este dia não está dentro de nenhuma escala publicada.'; r = await sb.from('escala_dias').insert({ ...row, escala_id: e.id, colaborador_id: colId, data: diaSel }).select('id'); }
     if (r.error || !r.data || !r.data.length) return r.error ? r.error.message : 'Não foi possível salvar.';
     if (tipo !== 'trabalho') {                       // quem sai do trabalho perde a marcação e o lugar no mapa de caixas
       await sb.from('presenca').delete().eq('colaborador_id', colId).eq('data', diaSel);
@@ -1624,6 +1752,13 @@ async function vGeral() {
   geDados = data; desenharGeral();
 }
 
+const CAMPOS_GERAL = [
+  ['Entrada', x => hhmm(x.horario_entrada)],
+  ['Saída intervalo', x => hhmm(x.saida_intervalo)],
+  ['Retorno', x => hhmm(x.retorno)],
+  ['Saída', x => hhmm(x.saida)],
+  ['Horas trabalhadas', x => horasTrabalhadas(x)],
+];
 function desenharGeral() {
   const por = Object.fromEntries(colabs.map(c => [c.id, c])), pes = {};
   const datas = [...new Set(geDados.map(d => d.data))].sort();
@@ -1631,22 +1766,34 @@ function desenharGeral() {
   const grupos = porSetor(Object.values(pes));
   if (geSetor !== 'todos' && !grupos.some(g => g.setor === geSetor)) geSetor = 'todos';
   const mostra = grupos.filter(g => geSetor === 'todos' || g.setor === geSetor), h = hoje(), ncol = datas.length + 1;
-  const cel = (p, d) => {
+  const cel = (p, d, campo) => {
     const x = p.dias[d], cl = d === h ? 'hoje' : '';
     if (!x) return `<td class="${cl}"></td>`;
-    if (x.tipo === 'folga') return `<td class="F ${cl}">F</td>`;
-    if (x.tipo === 'afastado') return `<td class="F ${cl}" title="Afastado">AFA</td>`;
-    return `<td class="${cl}" title="Intervalo ${hhmm(x.saida_intervalo)}–${hhmm(x.retorno)} · Saída ${hhmm(x.saida)}">${hhmm(x.horario_entrada)}${x.pdv ? `<br><b style="color:var(--verm)">${esc(x.pdv)}</b>` : ''}</td>`;
+    if (x.tipo === 'folga') return campo[0] === 'Horas trabalhadas' ? `<td class="${cl}"></td>` : `<td class="folga ${cl}">FOLGA</td>`;
+    if (x.tipo === 'afastado') return campo[0] === 'Horas trabalhadas' ? `<td class="${cl}"></td>` : `<td class="afastado ${cl}" title="Afastado">AFASTADO</td>`;
+    const v = campo[1](x);
+    if (campo[0] === 'Entrada' && x.pdv) return `<td class="${cl}" title="PDV ${esc(x.pdv)}">${v}<br><b style="color:var(--verm);font-size:11px">${esc(x.pdv)}</b></td>`;
+    return `<td class="${cl}">${v}</td>`;
   };
+  const totalHoras = p => {
+    let tot = 0;
+    datas.forEach(d => { const x = p.dias[d]; if (x && x.tipo === 'trabalho') { const h = horasTrabalhadas(x); if (h) { const [hh, mm] = h.split(':').map(Number); tot += hh * 60 + mm; } } });
+    return `${String(Math.floor(tot / 60)).padStart(2, '0')}:${String(tot % 60).padStart(2, '0')}`;
+  };
+  const blocoPessoa = p => `<tr class="pessoa-hdr"><td>${esc(p.c.nome)}${p.c.chapa ? ` <span class="mut" style="font-weight:400">(${esc(p.c.chapa)})</span>` : ''}</td>` +
+      `<td colspan="${ncol - 1}">${p.c.cargo ? esc(p.c.cargo) : ''}${p.c.subsetor ? ' · ' + esc(p.c.subsetor) : ''}<span style="float:right">Total: ${totalHoras(p)}</span></td></tr>` +
+    CAMPOS_GERAL.map(campo => `<tr class="linha-campo ${campo[0] === 'Horas trabalhadas' ? 'linha-horas' : ''}"><td>${campo[0]}</td>${datas.map(d => cel(p, d, campo)).join('')}</tr>`).join('');
   const corpo = mostra.map(g => {
     const pessoas = g.subs.flatMap(s => s.itens.map(x => pes[x.c.id]).sort((a, b) => a.c.nome.localeCompare(b.c.nome)));
     return `<tr class="grp"><td colspan="${ncol}"><span class="gl">${esc(g.setor)} (${pessoas.length})</span></td></tr>` +
-      pessoas.map(p => `<tr><td>${esc(p.c.nome)}${p.c.subsetor ? `<br><span class="mut">${esc(p.c.subsetor)}</span>` : ''}</td>${datas.map(d => cel(p, d)).join('')}</tr>`).join('');
+      pessoas.map(blocoPessoa).join('');
   }).join('');
+  const esel = escalas.find(e => e.id === geEscala);
   $('#app').innerHTML = `<div class="linha noprint"><h2 class="grow">Escala geral</h2>
-      ${escalas.length > 1 ? `<select id="g-esc" style="width:auto">${escalas.map(e => `<option value="${e.id}" ${e.id === geEscala ? 'selected' : ''}>${esc(e.titulo || e.periodo_inicio)}</option>`).join('')}</select>` : ''}
+      ${escalas.length > 1 ? `<select id="g-esc" style="width:auto">${escalas.map(e => `<option value="${e.id}" ${e.id === geEscala ? 'selected' : ''}>${esc(e.titulo || e.periodo_inicio)}${e.setor ? ' · ' + esc(e.setor) : ''}</option>`).join('')}</select>` : ''}
       <button class="btn peq" id="imp">Imprimir</button></div>
     <div class="chips noprint" id="chips" style="margin:6px 0 10px">${chipsHtml([['todos', 'Todos os setores'], ...grupos.map(g => [g.setor, g.setor])], geSetor)}</div>
+    <div class="matriz-cab noprint"><span class="mut">Período: ${datas.length ? esc(fDataBR(datas[0])) + ' a ' + esc(fDataBR(datas[datas.length - 1])) : ''}${esel && esel.setor ? ' · Setor: ' + esc(esel.setor) : ''}</span></div>
     <div class="matriz"><table><thead><tr><th>Funcionário</th>${datas.map(d => `<th class="${d === h ? 'hoje' : ''} ${pData(d).getDay() === 0 ? 'dom' : ''}">${esc(fData(d).split(' ')[1])}<br>${esc(fData(d).split(' ')[0])}</th>`).join('')}</tr></thead>
     <tbody>${corpo}</tbody></table></div>`;
   $('#imp').onclick = () => window.print();
